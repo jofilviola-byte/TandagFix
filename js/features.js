@@ -16,7 +16,7 @@ const applyReview = r => { const p = providers.find(x => x.id === r.pid); if (p)
 reviews.forEach(applyReview);
 
 /* ---------- server sync (bookings) ---------- */
-const row = b => ({ customer_id: uid(), local_id: b.id, provider_sample_id: String(b.providerId), provider_name: b.providerName, service_category: b.category, service_price: b.price, platform_fee: b.platformFee || 0, status: b.status, service_date: b.date, service_time: b.time, service_address: b.address, job_description: b.description, payment_method: b.paymentMethod || "Cash", urgent: !!b.urgent, payment_status: b.paymentStatus || "Unpaid", receipt_path: b.receiptPath || null });
+const row = b => ({ customer_id: uid(), customer_name: b.chatName || "Customer", local_id: b.id, provider_sample_id: String(b.providerId), provider_name: b.providerName, service_category: b.category, service_price: b.price, platform_fee: b.platformFee || 0, status: b.status, service_date: b.date, service_time: b.time, service_address: b.address, job_description: b.description, payment_method: b.paymentMethod || "Cash", urgent: !!b.urgent, payment_status: b.paymentStatus || "Unpaid", receipt_path: b.receiptPath || null });
 async function push(b, insert) {
   if (!sb() || !uid()) return;
   const q = insert ? sb().from("bookings").insert(row(b)) : sb().from("bookings").update({ status: b.status, service_date: b.date, service_time: b.time, payment_status: b.paymentStatus || "Unpaid", receipt_path: b.receiptPath || null }).eq("local_id", b.id);
@@ -28,7 +28,7 @@ async function pull() {
   if (error || !data) return;
   data.forEach(r => {
     const i = bookings.findIndex(b => b.id === Number(r.local_id));
-    const m = { id: Number(r.local_id), providerId: Number(r.provider_sample_id), providerName: r.provider_name, category: r.service_category, price: Number(r.service_price), platformFee: Number(r.platform_fee), providerEarnings: Number(r.service_price) - Number(r.platform_fee), paymentMethod: r.payment_method, date: r.service_date, time: r.service_time, address: r.service_address, description: r.job_description, status: r.status, urgent: r.urgent, paymentStatus: r.payment_status, receiptPath: r.receipt_path, customerId: r.customer_id, rating: null };
+    const m = { id: Number(r.local_id), providerId: Number(r.provider_sample_id), providerName: r.provider_name, category: r.service_category, price: Number(r.service_price), platformFee: Number(r.platform_fee), providerEarnings: Number(r.service_price) - Number(r.platform_fee), paymentMethod: r.payment_method, date: r.service_date, time: r.service_time, address: r.service_address, description: r.job_description, status: r.status, urgent: r.urgent, paymentStatus: r.payment_status, receiptPath: r.receipt_path, customerId: r.customer_id, chatName: r.customer_name || "Customer", rating: null };
     if (i < 0) bookings.push(m); else bookings[i] = { ...bookings[i], ...m, rating: bookings[i].rating, photos: bookings[i].photos, receipt: bookings[i].receipt };
   });
   persist(); if (!$("bookingsView").classList.contains("hidden")) renderBookings(); if (!$("providerView").classList.contains("hidden")) { renderProviderRequests(); renderEarnings(); }
@@ -71,7 +71,7 @@ function bookingCard(b) {
 <p style="margin-top:13px"><strong>${esc(b.date)}</strong> · ${esc(b.time)}</p><p>${esc(b.address)}</p><p class="muted">${esc(b.description)}</p>
 ${(b.photos || []).map(p => `<img src="${p}" alt="Job photo" style="width:64px;height:64px;object-fit:cover;border-radius:8px;margin:2px">`).join("")}${steps}${review}${pay}
 ${open ? `<details><summary>Reschedule</summary><input type="date" id="rd-${b.id}" min="${today()}"><select id="rt-${b.id}">${slotOptions()}</select><button class="secondary" onclick="TF.resched(${b.id})">Save new time</button></details><button class="secondary" onclick="TF.cancel(${b.id})">Cancel booking</button>` : ""}
-<button class="secondary tf-msg-btn" onclick="TFChat.openBooking(${b.id})">💬 Message provider${window.TFChat ? TFChat.badgeForBooking(b.id) : ""}</button>
+<details data-chat-id="${b.id}" ontoggle="TF.chat(${b.id},this)"><summary>💬 Chat with provider</summary><div class="chat-box"><p class="muted">Loading…</p></div><div class="chat-row"><input placeholder="Type a message" maxlength="1000"><button class="secondary" type="button" onclick="TF.send(${b.id},this)">Send</button></div></details>
 ${["Completed", "Cancelled", "Declined"].includes(b.status) ? `<button class="ghost" onclick="startBooking(${b.providerId})">Book again</button>` : ""}<button class="ghost" onclick="removeBooking(${b.id})">Remove from list</button></article>`;
 }
 renderBookings = function () {
@@ -96,8 +96,17 @@ const T = window.TF = {
   },
   confirmPay(id) { upd(id, b => { b.paymentStatus = "Paid"; }); addNotification("Payment confirmed by provider."); renderProviderRequests(); renderEarnings(); },
   async viewReceipt(id) { const b = bookings.find(x => x.id === id); if (b?.receipt) { const w = window.open(); w.document.write(`<img src="${b.receipt}" style="max-width:100%">`); } else if (b?.receiptPath && sb()) { const { data } = await sb().storage.from("receipts").createSignedUrl(b.receiptPath, 60); if (data) window.open(data.signedUrl); } },
-  async chat(id) { if (window.TFChat) TFChat.openBooking(id); },
-  async send() { if (window.TFChat) TFChat.focusComposer(); },
+  async chat(id, el) {
+    if (!el.open) return; const box = $("chat-" + id); let list = chats[id] || [];
+    if (sb() && uid()) { const u = await bookingUuid(id); if (u) { const { data } = await sb().from("messages").select("*").eq("booking_id", u).order("created_at"); if (data) list = data.map(m => ({ mine: m.sender_id === uid(), text: m.body })); } }
+    box.innerHTML = list.length ? list.map(m => `<p style="text-align:${m.mine ? "right" : "left"}"><span class="pill">${esc(m.text)}</span></p>`).join("") : "No messages yet.";
+  },
+  async send(id) {
+    const i = $("msg-" + id), text = i.value.trim(); if (!text) return; i.value = "";
+    (chats[id] = chats[id] || []).push({ mine: true, text }); S("tfChats", chats);
+    if (sb() && uid()) { const u = await bookingUuid(id); if (u) await sb().from("messages").insert({ booking_id: u, sender_id: uid(), body: text }); }
+    T.chat(id, { open: true });
+  },
   async dayOff(add, pid, d) {
     pid = Number(pid || $("availProvider").value); d = d || $("availDate").value; if (!d) return toast("Choose a date.");
     const a = dayoff[pid] = (dayoff[pid] || []).filter(x => x !== d); if (add) a.push(d); S("tfDayoff", dayoff); renderAvail();
@@ -110,7 +119,7 @@ const T = window.TF = {
 /* ---------- provider dashboard: requests (urgent first), availability, ledger ---------- */
 renderProviderRequests = function () {
   const list = [...bookings].sort((a, b) => (b.urgent ? 1 : 0) - (a.urgent ? 1 : 0));
-  $("providerRequests").innerHTML = list.length ? list.map(b => `<article class="provider"><div class="provider-top"><div class="avatar">📋</div><div><h3>${esc(b.category)} request</h3><p>Provider: ${esc(b.providerName)}</p><span class="pill">${esc(b.status)}</span>${b.urgent ? ' <span class="pill">🚨 Urgent</span>' : ""}</div></div><p><strong>Date:</strong> ${esc(b.date)} · ${esc(b.time)}</p><p><strong>Address:</strong> ${esc(b.address)}</p><p>${esc(b.description)}</p>${(b.photos || []).map(p => `<img src="${p}" alt="Job photo" style="width:64px;height:64px;object-fit:cover;border-radius:8px;margin:2px">`).join("")}<p class="muted">Payment: ${esc(b.paymentMethod || "Cash")} · ${esc(b.paymentStatus || "Unpaid")}</p><div class="actions" style="flex-wrap:wrap;margin-top:12px">${b.status === "Requested" ? `<button onclick="updateStatus(${b.id},'Accepted')">Accept</button><button class="secondary" onclick="updateStatus(${b.id},'Declined')">Decline</button>` : ""}${b.status === "Accepted" ? `<button onclick="updateStatus(${b.id},'On the Way')">On the way</button>` : ""}${b.status === "On the Way" ? `<button onclick="updateStatus(${b.id},'Completed')">Mark completed</button>` : ""}<button class="secondary tf-msg-btn" onclick="TFChat.openBooking(${b.id})">💬 Message homeowner${window.TFChat ? TFChat.badgeForBooking(b.id) : ""}</button>${b.receipt || b.receiptPath ? `<button class="secondary" onclick="TF.viewReceipt(${b.id})">View receipt</button>` : ""}${b.paymentStatus !== "Paid" && !["Cancelled", "Declined"].includes(b.status) ? `<button class="secondary" onclick="TF.confirmPay(${b.id})">Confirm payment received</button>` : ""}</div></article>`).join("") : '<div class="panel empty" style="grid-column:1/-1">No incoming requests yet.</div>';
+  $("providerRequests").innerHTML = list.length ? list.map(b => `<article class="provider" data-bid="${b.id}"><div class="provider-top"><div class="avatar">📋</div><div><h3>${esc(b.category)} request</h3><p>Provider: ${esc(b.providerName)}</p><span class="pill">${esc(b.status)}</span>${b.urgent ? ' <span class="pill">🚨 Urgent</span>' : ""}</div></div><p><strong>Date:</strong> ${esc(b.date)} · ${esc(b.time)}</p><p><strong>Address:</strong> ${esc(b.address)}</p><p>${esc(b.description)}</p>${(b.photos || []).map(p => `<img src="${p}" alt="Job photo" style="width:64px;height:64px;object-fit:cover;border-radius:8px;margin:2px">`).join("")}<p class="muted">Payment: ${esc(b.paymentMethod || "Cash")} · ${esc(b.paymentStatus || "Unpaid")}</p><div class="actions" style="flex-wrap:wrap;margin-top:12px">${b.status === "Requested" ? `<button onclick="updateStatus(${b.id},'Accepted')">Accept</button><button class="secondary" onclick="updateStatus(${b.id},'Declined')">Decline</button>` : ""}${b.status === "Accepted" ? `<button onclick="updateStatus(${b.id},'On the Way')">On the way</button>` : ""}${b.status === "On the Way" ? `<button onclick="updateStatus(${b.id},'Completed')">Mark completed</button>` : ""}${b.receipt || b.receiptPath ? `<button class="secondary" onclick="TF.viewReceipt(${b.id})">View receipt</button>` : ""}${b.paymentStatus !== "Paid" && !["Cancelled", "Declined"].includes(b.status) ? `<button class="secondary" onclick="TF.confirmPay(${b.id})">Confirm payment received</button>` : ""}</div></article>`).join("") : '<div class="panel empty" style="grid-column:1/-1">No incoming requests yet.</div>';
   renderAvail();
 };
 const _us = updateStatus; updateStatus = function (id, s) { _us(id, s); const b = bookings.find(x => x.id === id); if (b) push(b); };
@@ -152,7 +161,7 @@ document.querySelectorAll("#accountView p.muted").forEach(p => { if (p.textConte
 nvf.addEventListener("change", async e => {
   const f = e.target.files[0]; if (!f) return;
   if (f.size > 5e6) return toast("File is too large (max 5 MB).");
-  if (!sb() || !uid()) { toast("Sign in with a provider account first to upload your ID."); e.target.value = ""; return; }
+  if (!sb() || !uid()) { toast("Sign in first to upload your ID."); e.target.value = ""; return; }
   const path = `${uid()}/${Date.now()}-${f.name.replace(/[^\w.\-]/g, "_")}`;
   const up = await sb().storage.from("id-documents").upload(path, f, { contentType: f.type });
   if (up.error) return toast("Upload failed: " + up.error.message);
@@ -184,4 +193,133 @@ new MutationObserver(() => { if (lang === "ceb") translate(); }).observe(documen
 /* ---------- PWA ---------- */
 if ("serviceWorker" in navigator && location.protocol !== "file:") navigator.serviceWorker.register("sw.js").catch(() => {});
 renderBookings(); renderProviders();
+})();
+(function () {
+const sb = () => window.tandagfixClient || null;
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const toast = msg => (typeof window.toast === "function" ? window.toast(msg) : alert(msg));
+// ---- Admin: provider applications (approve or reject; approval grants the provider role) ----
+const _ra2 = renderAdmin; renderAdmin = async function () {
+  await _ra2();
+  const box = $("adminProviderApplications"); if (!box || !sb()) return;
+  const { data, error } = await sb().from("provider_applications").select("id, full_name, trade, barangay, contact, status, created_at").order("created_at", { ascending: false });
+  if (error) { box.innerHTML = `<p class="muted">${esc(error.message)}</p>`; return; }
+  box.innerHTML = data && data.length ? data.map(a => `<article class="provider clickable" data-app-id="${a.id}"><h3>${esc(a.full_name || "Applicant")}</h3><p>${esc(a.trade)} · ${esc(a.barangay)} · ${esc(a.contact)}</p><span class="tag">${esc(a.status)}</span>${a.status === "Pending" ? `<div class="actions"><button onclick="TF.approveApp('${a.id}')">Approve</button><button class="secondary" onclick="TF.rejectApp('${a.id}')">Reject</button></div>` : ""}</article>`).join("") : '<p class="muted">No provider applications yet.</p>';
+};
+window.TF.approveApp = async (id) => {
+  const sample = prompt("Link this provider to a listing ID (e.g. 1 for Juan Dela Cruz):", "");
+  if (!sample) return;
+  const { error } = await sb().rpc("approve_provider_application", { app_id: id, sample_id: String(sample).trim() });
+  if (error) return toast(error.message);
+  toast("Provider approved."); renderAdmin();
+};
+window.TF.rejectApp = async (id) => {
+  const reason = prompt("Reason shown to the applicant (optional):", "");
+  if (reason === null) return;
+  const { error } = await sb().rpc("reject_provider_application", { app_id: id, reason: reason.trim() });
+  if (error) return toast(error.message);
+  toast("Application rejected."); renderAdmin();
+};
+
+// ---- Admin: clickable applicant profiles with their required documents ----
+(function () {
+  const dlg = document.getElementById("adminProfileDialog");
+  const body = document.getElementById("adminProfileBody");
+  const row = (label, ok, detail, action = "") => `<div class="doc-row"><div><b>${esc(label)}</b><small>${esc(detail)}</small></div><span class="tag" style="${ok ? '' : 'background:#3a2a08;color:#fbbf24'}">${ok ? "Uploaded" : "Missing"}</span>${action}</div>`;
+  const grid = pairs => `<div class="pd-grid">${pairs.map(([k, v]) => `<div><small>${esc(k)}</small>${esc(v || "—")}</div>`).join("")}</div>`;
+  const actions = (approve, reject) => `<div class="pd-actions"><button onclick="${approve}">Approve</button><button class="secondary" onclick="${reject}">Reject</button></div>`;
+  document.getElementById("adminProfileClose")?.addEventListener("click", () => dlg.close());
+  dlg.addEventListener("click", e => { if (e.target === dlg) dlg.close(); });
+
+  const show = (title, sub, html) => {
+    document.getElementById("adminProfileTitle").textContent = title;
+    document.getElementById("adminProfileSub").textContent = sub;
+    body.innerHTML = html;
+    if (dlg.showModal) dlg.showModal(); else dlg.setAttribute("open", "");
+  };
+
+  // Demo listings (no backend): shows the sample provider and any ID uploaded in this browser.
+  const openDemo = id => {
+    const p = providers.find(x => x.id == id); if (!p) return;
+    const req = verificationRequests.find(r => r.name === p.name);
+    const detail = req ? `${req.fileName} · ${Math.round(req.size / 1024)} KB · demo file, not stored on a server` : "No ID uploaded in this browser";
+    show(p.name, `${p.category} · Sample provider`, `
+      ${grid([["Trade", p.category], ["Listing ID", p.id], ["Status", p.verified ? "Approved" : "Verification pending"], ["Account", "Sample (demo)"]])}
+      <h3 style="margin:4px 0 0">Required documents</h3>
+      ${row("Valid ID (image or PDF)", !!req, detail)}
+      ${actions(`approveProvider(${p.id});document.getElementById('adminProfileDialog').close()`, `rejectProvider(${p.id});document.getElementById('adminProfileDialog').close()`)}`);
+  };
+
+  // Real applications (Supabase): every submitted detail plus each required document.
+  const openApp = async id => {
+    if (!sb()) return;
+    show("Loading…", "", '<p class="muted">Loading applicant…</p>');
+    const { data: a, error } = await sb().from("provider_applications").select("*").eq("id", id).maybeSingle();
+    if (error || !a) return show("Applicant", "", `<p class="muted">${esc(error?.message || "Application not found.")}</p>`);
+    const [{ data: v }, { data: docs }] = await Promise.all([
+      sb().from("id_verifications").select("*").eq("user_id", a.user_id).order("created_at", { ascending: false }).limit(1).maybeSingle(),
+      sb().from("provider_documents").select("*").eq("application_id", a.id).order("created_at", { ascending: true }),
+    ]);
+    const previewFor = async (bucket, path, label) => {
+      const { data: s } = await sb().storage.from(bucket).createSignedUrl(path, 600);
+      if (!s?.signedUrl) return "";
+      return /\.pdf$/i.test(path)
+        ? `<iframe class="doc-preview" src="${s.signedUrl}" title="${esc(label)}"></iframe><a href="${s.signedUrl}" target="_blank" rel="noopener">Open ${esc(label)} in a new tab</a>`
+        : `<img class="doc-preview" src="${s.signedUrl}" alt="${esc(label)}">`;
+    };
+    const ofType = t => (docs || []).filter(d => d.doc_type === t);
+    const daysSince = d => (Date.now() - new Date(d).getTime()) / 864e5;
+    const clearances = ofType("clearance");
+    const clearanceValid = clearances.some(d => d.issued_on && daysSince(d.issued_on) <= 183);
+    const photos = ofType("work_photo");
+    const TAG = { ok: "Complete", optional: "Optional", missing: "Missing", expired: "Expired" };
+    const reqRow = (label, st, detail) => `<div class="doc-row"><div><b>${esc(label)}</b><small>${esc(detail)}</small></div><span class="tag" style="${st === "ok" || st === "optional" ? "" : "background:#3a2a08;color:#fbbf24"}">${TAG[st]}</span></div>`;
+    const block = async (label, st, detail, items) => reqRow(label, st, detail) + (await Promise.all(items.map(i => previewFor(i.bucket, i.path, i.label)))).join("");
+    const pdocs = (t, label) => ofType(t).map((d, i) => ({ bucket: "provider-documents", path: d.file_path, label: `${label}${ofType(t).length > 1 ? " " + (i + 1) : ""}` }));
+
+    const idHtml = await block("Valid ID", v ? "ok" : "missing", v ? `Submitted ${new Date(v.created_at).toLocaleString()}` : "Not uploaded", v ? [{ bucket: "id-documents", path: v.file_path, label: "Valid ID" }] : []);
+    const selfieHtml = await block("Selfie holding ID", ofType("selfie").length ? "ok" : "missing", "Face and ID both clearly visible", pdocs("selfie", "Selfie with ID"));
+    const clearanceSt = clearanceValid ? "ok" : clearances.length ? "expired" : "missing";
+    const clearanceHtml = await block("NBI or police clearance", clearanceSt, clearances.length ? `Issued ${clearances.map(d => d.issued_on).join(", ")} · must be within 6 months` : "Not uploaded", pdocs("clearance", "Clearance"));
+    const photoHtml = await block("Past work photos (minimum 2)", photos.length >= 2 ? "ok" : "missing", `${photos.length} uploaded`, pdocs("work_photo", "Work photo"));
+    const certHtml = await block("Certificates or training", ofType("certificate").length ? "ok" : "optional", ofType("certificate").length ? `${ofType("certificate").length} uploaded` : "Not provided", pdocs("certificate", "Certificate"));
+    const dtiHtml = await block("DTI business registration", ofType("dti_registration").length ? "ok" : "optional", ofType("dti_registration").length ? "Uploaded" : "Not provided", pdocs("dti_registration", "DTI registration"));
+
+    const refs = (a.reference_contacts || []).map(r => `${esc(r.name)} · ${esc(r.contact)}`).join("<br>") || "—";
+    const consents = [["Background check", a.consent_background], ["Data privacy", a.consent_privacy], ["Code of conduct", a.consent_conduct], ["Platform commission", a.consent_commission], ["Public profile", a.consent_public_profile]]
+      .map(([k, ok]) => `${ok ? "✓" : "✗"} ${k}`).join("<br>");
+    const pending = a.status === "Pending";
+    show(a.full_name || "Applicant", `${a.trade} · Application ${a.status.toLowerCase()}`, `
+      ${grid([["Full name", a.full_name], ["Email", a.email], ["Contact", a.contact], ["Barangay", a.barangay], ["Trade", a.trade], ["Years experience", a.years_experience], ["Starting rate", `₱${a.starting_rate}`], ["Payout", a.payout_method], ["Urgent jobs", a.urgent_jobs ? "Yes" : "No"], ["Age 18+", a.age_confirmed ? "Confirmed" : "Not confirmed"], ["DTI number", a.dti_number], ["TIN", a.tin], ["Submitted", new Date(a.created_at).toLocaleString()]])}
+      <p><b>Services:</b> ${esc(a.services)}</p>
+      <p><b>Service areas:</b> ${esc(a.service_areas)}</p>
+      <p><b>Availability:</b> ${esc(a.availability)}</p>
+      <p><b>Character references:</b><br>${refs}</p>
+      <p><b>Consents:</b><br>${consents}</p>
+      <h3 style="margin:12px 0 0">Required documents</h3>
+      ${idHtml}${selfieHtml}${clearanceHtml}${photoHtml}
+      <h3 style="margin:12px 0 0">Optional documents</h3>
+      ${certHtml}${dtiHtml}
+      ${pending ? actions(`TF.approveApp('${a.id}');document.getElementById('adminProfileDialog').close()`, `TF.rejectApp('${a.id}');document.getElementById('adminProfileDialog').close()`) : ""}`);
+  };
+
+  window.TF.openAdminProfile = (kind, id) => (kind === "demo" ? openDemo(id) : openApp(id));
+
+  // Attach click handlers to the demo cards and application cards after each admin render.
+  const _ra3 = renderAdmin; renderAdmin = async function () {
+    await _ra3();
+    const pending = providers.filter(p => !p.verified);
+    document.querySelectorAll("#adminProviders > article").forEach((card, i) => {
+      const p = pending[i]; if (!p) return;
+      card.classList.add("clickable");
+      card.addEventListener("click", e => { if (!e.target.closest("button")) window.TF.openAdminProfile("demo", p.id); });
+    });
+    const appBox = document.getElementById("adminProviderApplications");
+    if (appBox) appBox.onclick = e => {
+      const card = e.target.closest("article[data-app-id]");
+      if (card && !e.target.closest("button")) window.TF.openAdminProfile("app", card.dataset.appId);
+    };
+  };
+})();
 })();

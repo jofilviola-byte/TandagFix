@@ -1,0 +1,439 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"/>
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"/>
+  <title>Welcome &mdash; TandagFix</title>
+  <meta name="description" content="Sign up or sign in to book trusted home-service providers in Tandag City.">
+  <meta name="theme-color" content="#4f46e5"><meta name="color-scheme" content="light dark">
+  <link rel="stylesheet" href="css/styles.css">
+  <link rel="manifest" href="manifest.json">
+  <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="apple-touch-icon" href="assets/icons/icon-192.png">
+  <style>
+    html{scroll-behavior:smooth}
+    body{overflow-x:hidden}
+    .lp{--ease:cubic-bezier(.2,.8,.2,1)}
+    .lp-nav{position:sticky;top:0;z-index:30;backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);background:color-mix(in srgb,var(--bg) 78%,transparent);border-bottom:1px solid var(--line)}
+    .lp-nav .in{max-width:1180px;margin:auto;padding:12px var(--pad,18px);display:flex;align-items:center;gap:14px}
+    .lp-nav nav{margin-left:auto;display:flex;gap:22px;font-size:14px;font-weight:600}
+    .lp-nav nav a{color:var(--muted);text-decoration:none;transition:color .2s}
+    .lp-nav nav a:hover{color:var(--brand)}
+    .lp-nav .logo{display:flex;align-items:center;gap:10px;font-weight:800;font-size:19px}
+    .lp-nav .logo img{width:34px;height:34px;border-radius:12px}
+    .lp-nav .logo span{background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent}
+    .lp-nav #themeToggle{padding:8px 14px}
+    .lp-section{max-width:1180px;margin:0 auto;padding:clamp(56px,9vw,110px) var(--pad,18px);position:relative}
+    .reveal{opacity:0;transform:translateY(34px);transition:opacity .9s var(--ease),transform .9s var(--ease);transition-delay:var(--d,0ms)}
+    .reveal.in{opacity:1;transform:none}
+    .kicker{display:inline-flex;align-items:center;gap:8px;font-size:12px;font-weight:800;letter-spacing:.14em;text-transform:uppercase;color:var(--brand)}
+    .kicker:before{content:"";width:22px;height:2px;border-radius:2px;background:currentColor}
+    .display{font-size:clamp(38px,7.2vw,88px);line-height:.98;letter-spacing:-.045em;font-weight:800;margin:16px 0 0}
+    .display .g,.g{background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent}
+    .lede{font-size:clamp(16px,2vw,19px);color:var(--muted);max-width:560px;line-height:1.6}
+
+    /* HERO */
+    .lp-hero{text-align:center;padding-bottom:0}
+    .lp-hero .display,.lp-hero .lede{margin-left:auto;margin-right:auto}
+    .lp-hero .lede{margin-top:20px}
+    .hero-ctas{display:flex;gap:12px;justify-content:center;flex-wrap:wrap;margin-top:28px}
+    .hero-ctas a{display:inline-flex;align-items:center;gap:8px;padding:14px 26px;border-radius:14px;font-weight:700;text-decoration:none;transition:transform .25s var(--ease),box-shadow .25s}
+    .hero-ctas a:hover{transform:translateY(-2px)}
+    .btn-solid{background:var(--grad);color:#fff;box-shadow:0 14px 34px -12px #4f46e5aa}
+    .btn-ghost{background:var(--solid);color:var(--text);border:1px solid var(--line)}
+    .stage{position:relative;height:clamp(420px,58vw,560px);margin-top:36px;overflow:hidden}
+    .orbit{position:absolute;inset:0;pointer-events:none}
+    .tile{position:absolute;width:64px;height:64px;border-radius:20px;display:grid;place-items:center;background:var(--solid);border:1px solid var(--line);box-shadow:var(--shadow);font-size:26px;animation:bob 6s ease-in-out infinite;will-change:transform}
+    .tile:nth-child(2){animation-delay:-1s}.tile:nth-child(3){animation-delay:-2s}.tile:nth-child(4){animation-delay:-3s}.tile:nth-child(5){animation-delay:-4s}.tile:nth-child(6){animation-delay:-5s}
+    @keyframes bob{50%{transform:translateY(-14px) rotate(4deg)}}
+    .t1{left:6%;top:14%}.t2{left:18%;top:70%}.t3{left:44%;top:4%}.t4{right:18%;top:12%}.t5{right:6%;top:58%}.t6{right:30%;top:82%}
+    .ring{position:absolute;left:50%;top:50%;width:min(560px,130vw);aspect-ratio:1;transform:translate(-50%,-50%);border-radius:50%;border:1px dashed var(--line);opacity:.8;pointer-events:none}
+    .ring.r2{width:min(400px,95vw)}
+    .phone{position:absolute;left:50%;top:0;transform:translateX(-50%);width:min(290px,70vw);aspect-ratio:9/18.5;border-radius:38px;background:#0b1020;padding:12px;box-shadow:0 40px 80px -30px #1e1b4bcc;will-change:transform}
+    .screen{width:100%;height:100%;border-radius:28px;background:var(--bg);overflow:hidden;padding:18px 16px;display:flex;flex-direction:column;gap:10px;text-align:left}
+    .screen .hd{font-weight:800;font-size:15px}
+    .screen .card{background:var(--solid);border:1px solid var(--line);border-radius:14px;padding:12px;font-size:13px}
+    .screen .card b{display:block;font-size:14px}
+    .screen .card small{color:var(--muted)}
+    .screen .pill-ok{display:inline-block;margin-top:4px;padding:2px 8px;border-radius:99px;background:#d1fae5;color:#0f766e;font-size:11px;font-weight:700}
+    .screen .cta{background:var(--grad);color:#fff;border-radius:12px;text-align:center;padding:11px;font-weight:700;font-size:13px}
+    .screen .steps{display:flex;gap:4px;margin-top:4px}.screen .steps i{flex:1;height:5px;border-radius:9px;background:var(--line)}.screen .steps i.on{background:var(--brand)}
+
+    /* STRIP */
+    .strip{overflow:hidden;border-block:1px solid var(--line);padding:18px 0;background:var(--soft)}
+    .strip-track{display:flex;gap:44px;width:max-content;animation:marquee 26s linear infinite;font-weight:800;font-size:clamp(18px,3vw,26px);letter-spacing:-.02em;color:var(--muted)}
+    .strip-track span{white-space:nowrap}
+    .strip-track span:nth-child(odd){color:var(--brand)}
+    @keyframes marquee{to{transform:translateX(-50%)}}
+
+    /* FEATURES */
+    .cards{display:grid;grid-template-columns:repeat(3,1fr);gap:18px;margin-top:44px}
+    .fcard{background:var(--card);border:1px solid var(--line);border-radius:24px;padding:28px;box-shadow:var(--shadow);transition:transform .4s var(--ease),box-shadow .4s}
+    .fcard:hover{transform:translateY(-8px);box-shadow:var(--glow)}
+    .fcard .n{font-size:13px;font-weight:800;color:var(--brand);letter-spacing:.1em}
+    .fcard .ic{width:52px;height:52px;border-radius:16px;display:grid;place-items:center;font-size:24px;background:var(--grad);margin:18px 0 16px;box-shadow:0 10px 24px -10px #4f46e5aa}
+    .fcard h3{font-size:22px;letter-spacing:-.02em;margin:0 0 8px}
+    .fcard p{color:var(--muted);margin:0;line-height:1.6;font-size:15px}
+
+    /* TRADES */
+    .trades{display:flex;flex-wrap:wrap;gap:12px;justify-content:center;margin-top:36px}
+    .trade{padding:14px 22px;border-radius:99px;background:var(--solid);border:1px solid var(--line);font-weight:700;display:flex;gap:10px;align-items:center;transition:transform .35s var(--ease),border-color .3s}
+    .trade:hover{transform:translateY(-4px) scale(1.03);border-color:var(--brand)}
+
+    /* PAY SPLIT */
+    .split{display:grid;grid-template-columns:1fr 1fr;gap:clamp(20px,4vw,56px);align-items:center}
+    .pay{display:grid;gap:12px}
+    .pay>div{display:flex;align-items:center;gap:14px;padding:16px 18px;border-radius:18px;background:var(--card);border:1px solid var(--line);font-weight:700;transition:transform .35s var(--ease)}
+    .pay>div:hover{transform:translateX(10px)}
+    .pay-logo{flex:none;width:64px;height:44px;border-radius:12px;background:#fff;border:1px solid var(--line);display:grid;place-items:center;padding:6px}
+    .pay-logo img{max-width:100%;max-height:100%;object-fit:contain}
+    .pay small{display:block;color:var(--muted);font-weight:500;font-size:13px}
+
+    /* AUTH */
+    .auth-wrap{display:grid;grid-template-columns:1fr 1fr;gap:clamp(20px,4vw,56px);align-items:center}
+    .auth-copy h2{font-size:clamp(30px,4.6vw,52px);line-height:1.04;letter-spacing:-.035em;margin:14px 0 14px}
+    .auth-copy ul{list-style:none;padding:0;margin:22px 0 0;display:grid;gap:12px}
+    .auth-copy li{display:flex;gap:12px;align-items:flex-start;color:var(--muted);font-size:15px}
+    .auth-copy li b{color:var(--text);display:block;font-size:15.5px}
+    .auth-copy li i{flex:none;width:34px;height:34px;border-radius:11px;display:grid;place-items:center;background:var(--soft);font-style:normal}
+    .auth-card{background:var(--card);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);border:1px solid var(--line);border-radius:26px;padding:clamp(20px,3vw,30px);box-shadow:var(--shadow)}
+    .tabs{display:grid;grid-template-columns:1fr 1fr;gap:6px;background:var(--soft);border:1px solid var(--line);border-radius:14px;padding:5px;margin-bottom:18px}
+    .tabs button{background:transparent;color:var(--muted);box-shadow:none;border-radius:10px;padding:10px;font-weight:700}
+    .tabs button[aria-selected="true"]{background:var(--solid);color:var(--brand);box-shadow:0 4px 14px -6px #4f46e5aa}
+    .tabs button::after{display:none}
+    .auth-card form{display:grid;gap:12px}
+    .auth-card .field{margin:0}
+    .auth-card form button[type=submit]{width:100%;margin-top:4px}
+    .alt{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-top:16px;font-size:14px}
+    .fine{font-size:12.5px;margin-top:14px}
+
+    /* PROVIDER BAND */
+    .band{border-radius:32px;padding:clamp(28px,5vw,56px);background:radial-gradient(600px 300px at 90% -10%,#22d3eeaa,transparent 60%),radial-gradient(500px 280px at 0 110%,#a78bfa99,transparent 60%),linear-gradient(135deg,#1e1b4b,#3730a3 55%,#4f46e5);color:#fff;position:relative;overflow:hidden;display:flex;justify-content:space-between;align-items:center;gap:24px;flex-wrap:wrap}
+    .band:before{content:"";position:absolute;inset:0;background-image:radial-gradient(#ffffff26 1px,transparent 1px);background-size:22px 22px;mask-image:linear-gradient(90deg,transparent,#000);-webkit-mask-image:linear-gradient(90deg,transparent,#000)}
+    .band>*{position:relative}
+    .band h2{font-size:clamp(28px,4.4vw,46px);letter-spacing:-.035em;line-height:1.05;margin:0 0 10px;max-width:560px}
+    .band p{margin:0;color:#dbe4ff;max-width:520px}
+    .band a{background:#fff;color:#312e81;padding:14px 26px;border-radius:14px;font-weight:800;text-decoration:none;transition:transform .25s var(--ease)}
+    .band a:hover{transform:translateY(-3px)}
+
+    .lp-foot{border-top:1px solid var(--line);margin-top:40px;padding:26px var(--pad,18px);text-align:center;color:var(--muted);font-size:13px}
+
+    @media (max-width:860px){
+      .lp-nav nav{display:none}
+      .cards{grid-template-columns:1fr}
+      .auth-wrap,.split{grid-template-columns:1fr}
+      .stage{height:440px}
+      .t3,.t6{display:none}
+    }
+    @media (prefers-reduced-motion:reduce){
+      html{scroll-behavior:auto}
+      .reveal{opacity:1;transform:none;transition:none}
+      .tile,.strip-track{animation:none}
+    }
+  </style>
+</head>
+<body class="lp">
+  <div class="aurora" aria-hidden="true"><i></i><i></i><i></i></div>
+  <script>try{if(!localStorage.getItem("tandagfixTheme")&&matchMedia("(prefers-color-scheme: dark)").matches)localStorage.setItem("tandagfixTheme","dark")}catch(e){}</script>
+
+  <header class="lp-nav">
+    <div class="in">
+      <div class="logo">
+        <img alt="TandagFix logo" src="assets/images/tandagfix-logo.jpeg"/>
+        <span>TandagFix</span>
+      </div>
+      <nav aria-label="Landing navigation">
+        <a href="#how">How it works</a>
+        <a href="#trades">Services</a>
+        <a href="#pay">Payments</a>
+        <a href="#join">For providers</a>
+      </nav>
+      <button aria-label="Switch light or dark mode" class="secondary" id="themeToggle" type="button">☾ Dark mode</button>
+    </div>
+  </header>
+
+  <main>
+    <!-- HERO -->
+    <section class="lp-section lp-hero" id="top">
+      <div class="reveal in"><span class="kicker" style="justify-content:center">Trusted people. Reliable services.</span></div>
+      <h1 class="display reveal" style="--d:120ms">Home repairs, <span class="g">made easier.</span></h1>
+      <p class="lede reveal" style="--d:220ms">Find local home-service providers in Tandag City, compare ratings, and book a time that works for you.</p>
+      <div class="hero-ctas reveal" style="--d:320ms">
+        <a class="btn-solid" href="#auth" data-mode="signup">Create an account →</a>
+        <a class="btn-ghost" href="#auth" data-mode="signin">Sign in</a>
+      </div>
+
+      <div class="stage reveal" style="--d:420ms" aria-hidden="true">
+        <div class="ring"></div><div class="ring r2"></div>
+        <div class="orbit">
+          <div class="tile t1">⚡</div>
+          <div class="tile t2">🔧</div>
+          <div class="tile t3">🪚</div>
+          <div class="tile t4">🚿</div>
+          <div class="tile t5">🎨</div>
+          <div class="tile t6">🧹</div>
+        </div>
+        <div class="phone" id="phone">
+          <div class="screen">
+            <div class="hd">Find a service</div>
+            <div class="card"><b>Juan Dela Cruz</b><small>Electrician · ⭐ 4.9 (120 reviews)</small><br><span class="pill-ok">Available today</span></div>
+            <div class="card"><b>Cathy Villanueva</b><small>Cleaner · ⭐ 4.9 (44 reviews)</small><br><span class="pill-ok">Available today</span></div>
+            <div class="cta">Book a time</div>
+            <div class="steps"><i class="on"></i><i class="on"></i><i></i><i></i></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- STRIP -->
+    <div class="strip" aria-hidden="true">
+      <div class="strip-track">
+        <span>Electricians</span><span>Carpenters</span><span>Plumbers</span><span>Painters</span><span>Cleaners</span><span>Appliance Technicians</span>
+        <span>Electricians</span><span>Carpenters</span><span>Plumbers</span><span>Painters</span><span>Cleaners</span><span>Appliance Technicians</span>
+      </div>
+    </div>
+
+    <!-- HOW IT WORKS -->
+    <section class="lp-section" id="how">
+      <div class="reveal"><span class="kicker">How it works</span></div>
+      <h2 class="display reveal" style="font-size:clamp(32px,5.4vw,64px)">Three steps to a <span class="g">fixed home.</span></h2>
+      <div class="cards">
+        <article class="fcard reveal" style="--d:0ms"><div class="n">01</div><div class="ic">🔎</div><h3>Find trusted pros</h3><p>Browse local providers, check ratings and reviews, and filter by trade or barangay.</p></article>
+        <article class="fcard reveal" style="--d:120ms"><div class="n">02</div><div class="ic">📅</div><h3>Book in a few taps</h3><p>Pick a date and time slot, share your address, and describe the job.</p></article>
+        <article class="fcard reveal" style="--d:240ms"><div class="n">03</div><div class="ic">🔔</div><h3>Track every step</h3><p>Follow your booking from request to completion, and chat with your provider.</p></article>
+      </div>
+    </section>
+
+    <!-- TRADES -->
+    <section class="lp-section" id="trades" style="text-align:center">
+      <div class="reveal"><span class="kicker" style="justify-content:center">Services</span></div>
+      <h2 class="display reveal" style="font-size:clamp(32px,5.4vw,64px)">Every home job, <span class="g">one app.</span></h2>
+      <div class="trades">
+        <div class="trade reveal" style="--d:0ms">⚡ Electrician</div>
+        <div class="trade reveal" style="--d:80ms">🪚 Carpenter</div>
+        <div class="trade reveal" style="--d:160ms">🚿 Plumber</div>
+        <div class="trade reveal" style="--d:240ms">🎨 Painter</div>
+        <div class="trade reveal" style="--d:320ms">🧹 Cleaner</div>
+        <div class="trade reveal" style="--d:400ms">🛠️ Appliance Technician</div>
+      </div>
+    </section>
+
+    <!-- PAY -->
+    <section class="lp-section" id="pay">
+      <div class="split">
+        <div class="reveal">
+          <span class="kicker">Payments</span>
+          <h2 class="display" style="font-size:clamp(32px,5vw,58px)">Pay your <span class="g">way.</span></h2>
+          <p class="lede" style="margin-top:16px">Choose cash after the service, or GCash or Maya. Every booking shows the full price before you confirm.</p>
+        </div>
+        <div class="pay reveal" style="--d:150ms">
+          <div><span class="pay-logo"><img src="assets/images/cash.svg" alt="Cash logo"></span><span>Cash<small>Pay after the service</small></span></div>
+          <div><span class="pay-logo"><img src="assets/images/gcash.png" alt="GCash logo"></span><span>GCash<small>Pay with GCash</small></span></div>
+          <div><span class="pay-logo"><img src="assets/images/maya.png" alt="Maya logo"></span><span>Maya<small>Pay with Maya</small></span></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- AUTH -->
+    <section class="lp-section" id="auth">
+      <div class="auth-wrap">
+        <div class="auth-copy reveal">
+          <span class="kicker">Get started</span>
+          <h2>Your account, <span class="g">one login.</span></h2>
+          <p class="lede">Sign in to book providers and follow your requests. Customers and providers each get their own dashboard.</p>
+          <ul>
+            <li><i>🙋</i><div><b>Customers</b>Book services, track progress and pay your way.</div></li>
+            <li><i>🧰</i><div><b>Providers</b>Accept requests, manage your schedule and earnings.</div></li>
+          </ul>
+        </div>
+
+        <div class="auth-card reveal" style="--d:140ms" aria-label="Sign up or sign in">
+          <div class="tabs" role="tablist">
+            <button id="tabSignIn" role="tab" aria-selected="true" aria-controls="formSignIn" type="button">Sign in</button>
+            <button id="tabSignUp" role="tab" aria-selected="false" aria-controls="formSignUp" type="button">Create account</button>
+          </div>
+
+          <form id="formSignIn" role="tabpanel" aria-labelledby="tabSignIn" novalidate>
+            <div class="field">
+              <label for="siEmail">Email address</label>
+              <input id="siEmail" type="email" autocomplete="email" placeholder="you@example.com" required>
+            </div>
+            <div class="field">
+              <label for="siPassword">Password</label>
+              <input id="siPassword" type="password" autocomplete="current-password" placeholder="Your password" required>
+            </div>
+            <button type="submit" id="siBtn">Sign in</button>
+          </form>
+
+          <form id="formSignUp" role="tabpanel" aria-labelledby="tabSignUp" class="hidden" novalidate>
+            <div class="field">
+              <label for="suName">Full name</label>
+              <input id="suName" type="text" autocomplete="name" placeholder="e.g. Ana Dela Cruz" required>
+            </div>
+            <div class="field">
+              <label for="suEmail">Email address</label>
+              <input id="suEmail" type="email" autocomplete="email" placeholder="you@example.com" required>
+            </div>
+            <div class="field">
+              <label for="suPassword">Password</label>
+              <input id="suPassword" type="password" minlength="6" autocomplete="new-password" placeholder="At least 6 characters" required>
+            </div>
+            <button type="submit" id="suBtn">Create account</button>
+          </form>
+
+          <div class="notice hidden" id="landingStatus" aria-live="polite"></div>
+
+          <div class="alt">
+            <span class="muted" id="altText">New to TandagFix?</span>
+            <a href="#" id="altLink" data-mode="signup">Create an account</a>
+          </div>
+          <p class="muted fine">Prefer to look around first? <a href="index.html">Continue as guest</a>. Guests can browse providers, but must sign in to book.</p>
+          <p class="muted fine hidden" id="configNote"></p>
+        </div>
+      </div>
+    </section>
+
+    <!-- PROVIDER BAND -->
+    <section class="lp-section" id="join" style="padding-top:0">
+      <div class="band reveal">
+        <div>
+          <h2>Offer your skills in Tandag.</h2>
+          <p>Sign up as a customer, then apply as a provider with your ID, a selfie holding it, your clearance, and photos of your work. An admin reviews every application before your provider account is activated.</p>
+        </div>
+        <a href="#auth" data-mode="signup">Create an account →</a>
+      </div>
+    </section>
+  </main>
+
+  <footer class="lp-foot">TandagFix · Trusted People. Reliable Services. A Better Home.</footer>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="js/supabase-config.js"></script>
+  <script>
+  (function () {
+    const $ = id => document.getElementById(id);
+    const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+    // ---- Theme (same key as the main app) ----
+    const applyTheme = dark => {
+      document.body.classList.toggle('dark', dark);
+      $('themeToggle').textContent = dark ? '☀ Light mode' : '☾ Dark mode';
+    };
+    applyTheme(localStorage.getItem('tandagfixTheme') === 'dark');
+    $('themeToggle').addEventListener('click', () => {
+      const dark = !document.body.classList.contains('dark');
+      applyTheme(dark);
+      localStorage.setItem('tandagfixTheme', dark ? 'dark' : 'light');
+    });
+
+    // ---- Scroll reveal ----
+    const io = new IntersectionObserver(entries => entries.forEach(en => {
+      if (en.isIntersecting) { en.target.classList.add('in'); io.unobserve(en.target); }
+    }), { threshold: 0.15, rootMargin: '0px 0px -40px 0px' });
+    document.querySelectorAll('.reveal:not(.in)').forEach(el => io.observe(el));
+
+    // ---- Smooth parallax on the phone and tiles while scrolling the hero ----
+    const phone = $('phone');
+    if (phone && !reduce) {
+      let ticking = false;
+      const update = () => {
+        const y = Math.min(window.scrollY, 700);
+        phone.style.transform = `translate(-50%, ${(y * 0.12).toFixed(1)}px)`;
+        document.querySelectorAll('.tile').forEach((t, i) => {
+          t.style.translate = `0 ${(y * (0.04 + i * 0.012) * (i % 2 ? -1 : 1)).toFixed(1)}px`;
+        });
+        ticking = false;
+      };
+      window.addEventListener('scroll', () => { if (!ticking) { ticking = true; requestAnimationFrame(update); } }, { passive: true });
+    }
+
+    // ---- Supabase client (same config as index.html) ----
+    const configured = !!(window.supabase?.createClient && window.TANDAGFIX_SUPABASE_URL &&
+      !window.TANDAGFIX_SUPABASE_URL.includes('YOUR-PROJECT') && window.TANDAGFIX_SUPABASE_ANON_KEY &&
+      !window.TANDAGFIX_SUPABASE_ANON_KEY.includes('YOUR_SUPABASE'));
+    const client = configured ? window.supabase.createClient(window.TANDAGFIX_SUPABASE_URL, window.TANDAGFIX_SUPABASE_ANON_KEY) : null;
+
+    const GO_APP = 'index.html';
+    const notice = (msg, isError = false) => {
+      const el = $('landingStatus');
+      el.textContent = msg;
+      el.classList.remove('hidden');
+      el.style.borderColor = isError ? '#c33' : '';
+    };
+    const setBusy = (btn, busy, text) => { btn.disabled = busy; btn.setAttribute('aria-busy', busy); btn.textContent = busy ? 'Please wait…' : text; };
+
+    if (!client) {
+      $('configNote').textContent = 'Backend not connected yet. Set up Supabase (see SETUP-SUPABASE.md) to enable real accounts.';
+      $('configNote').classList.remove('hidden');
+    }
+
+    // ---- Tabs ----
+    const showTab = mode => {
+      const signIn = mode === 'signin';
+      $('tabSignIn').setAttribute('aria-selected', signIn);
+      $('tabSignUp').setAttribute('aria-selected', !signIn);
+      $('formSignIn').classList.toggle('hidden', !signIn);
+      $('formSignUp').classList.toggle('hidden', signIn);
+      $('altText').textContent = signIn ? 'New to TandagFix?' : 'Already have an account?';
+      $('altLink').textContent = signIn ? 'Create an account' : 'Sign in';
+      $('altLink').dataset.mode = signIn ? 'signup' : 'signin';
+      $('landingStatus').classList.add('hidden');
+    };
+    $('tabSignIn').addEventListener('click', () => showTab('signin'));
+    $('tabSignUp').addEventListener('click', () => showTab('signup'));
+    $('altLink').addEventListener('click', e => { e.preventDefault(); showTab($('altLink').dataset.mode || 'signup'); });
+
+    // Hero / band buttons jump to the form in the right tab (and preselect role)
+    document.querySelectorAll('a[data-mode]:not(#altLink)').forEach(a => {
+      a.addEventListener('click', () => {
+        showTab(a.dataset.mode);
+      });
+    });
+
+    // ---- Redirect if a session already exists ----
+    if (client) {
+      client.auth.getSession().then(({ data }) => { if (data?.session) window.location.replace(GO_APP); });
+    }
+
+    // ---- Sign up ----
+    $('formSignUp').addEventListener('submit', async e => {
+      e.preventDefault();
+      const name = $('suName').value.trim();
+      const email = $('suEmail').value.trim();
+      const password = $('suPassword').value;
+            if (!name || !email || !password) return notice('Enter your name, email, and password.', true);
+      if (password.length < 6) return notice('Use a password with at least 6 characters.', true);
+      if (!client) return notice('Supabase is not configured yet, so accounts cannot be created.', true);
+
+      const btn = $('suBtn'); setBusy(btn, true, 'Create account');
+      const { data, error } = await client.auth.signUp({
+        email, password,
+        options: { data: { full_name: name } }
+      });
+      setBusy(btn, false, 'Create account');
+      if (error) return notice(error.message, true);
+      if (data.session) return window.location.replace(GO_APP);
+      notice('Account created. Check your email to confirm it, then sign in.');
+      showTab('signin');
+      $('siEmail').value = email;
+    });
+
+    // ---- Sign in ----
+    $('formSignIn').addEventListener('submit', async e => {
+      e.preventDefault();
+      const email = $('siEmail').value.trim();
+      const password = $('siPassword').value;
+      if (!email || !password) return notice('Enter your email and password.', true);
+      if (!client) return notice('Supabase is not configured yet, so you cannot sign in.', true);
+
+      const btn = $('siBtn'); setBusy(btn, true, 'Sign in');
+      const { error } = await client.auth.signInWithPassword({ email, password });
+      setBusy(btn, false, 'Sign in');
+      if (error) return notice(error.message, true);
+      window.location.replace(GO_APP);
+    });
+  })();
+  </script>
+</body>
+</html>

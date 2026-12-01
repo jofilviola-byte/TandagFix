@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 84" width="120" height="84">
+  <!-- paper money -->
+  <g transform="rotate(-12 60 40)">
+    <rect x="22" y="12" width="78" height="44" rx="5" fill="#2f9e44"/>
+    <rect x="26" y="16" width="70" height="36" rx="3" fill="none" stroke="#d3f9d8" stroke-width="1.5" opacity=".85"/>
+    <circle cx="61" cy="34" r="10" fill="#d3f9d8"/>
+    <circle cx="61" cy="31" r="3.5" fill="#2f9e44" opacity=".55"/>
+    <path d="M54 42 q7 -8 14 0 v2 h-14z" fill="#2f9e44" opacity=".55"/>
+    <text x="29" y="27" font-size="8" font-family="Arial,sans-serif" font-weight="700" fill="#d3f9d8">₱</text>
+    <text x="86" y="50" font-size="8" font-family="Arial,sans-serif" font-weight="700" fill="#d3f9d8">₱</text>
+  </g>
+  <!-- hand cupping the bill -->
+  <path d="M14 84 L18 66 C20 58 30 54 40 56 L78 62 C88 63 92 68 88 74 L84 84 Z" fill="#f2c094" stroke="#c98a5b" stroke-width="1.5" stroke-linejoin="round"/>
+  <path d="M30 60 C40 63 60 65 80 68" fill="none" stroke="#c98a5b" stroke-width="1.2" stroke-linecap="round" opacity=".7"/>
+  <path d="M36 70 C48 73 62 74 76 76" fill="none" stroke="#c98a5b" stroke-width="1.2" stroke-linecap="round" opacity=".7"/>
+  <!-- thumb over the note -->
+  <path d="M34 54 C28 48 30 40 38 40 C44 41 46 48 44 54 Z" fill="#f2c094" stroke="#c98a5b" stroke-width="1.5" stroke-linejoin="round"/>
+</svg>

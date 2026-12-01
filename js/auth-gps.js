@@ -23,7 +23,6 @@
     syncAuthFlag();
     $('signUpBtn')?.classList.toggle('hidden', !!sessionUser);
     $('signInBtn')?.classList.toggle('hidden', !!sessionUser);
-    $('role')?.closest('.field')?.classList.toggle('hidden', !!sessionUser);
     if ($('authHelp')) $('authHelp').textContent = client ? 'Accounts are authenticated by Supabase. Admin roles must be granted by the project owner.' : 'Backend is not configured yet. Set up Supabase using the included README and SQL file to enable real online accounts.';
   };
   async function loadProfile(user) {
@@ -39,7 +38,10 @@
     if ($('fullName') && account?.name) $('fullName').value=account.name;
     if ($('email') && user?.email) $('email').value=user.email;
     setNav(role);
+    loadProviderApplication();
   }
+  // ---- Provider applications are handled in js/provider-apply.js ----
+  const loadProviderApplication = () => window.TFProviderApply?.refresh();
   async function refreshAuth() {
     if (!client) { setNav(account?.role || 'guest'); status('Backend not connected. Sign up/sign in will become live after Supabase setup.'); return; }
     const {data:{session}, error}=await client.auth.getSession();
@@ -50,11 +52,11 @@
     else { window.tandagfixRole='guest'; setNav('guest'); status('Not signed in.'); }
   }
   async function signUp() {
-    const name=$('fullName')?.value.trim(), email=$('email')?.value.trim(), password=$('password')?.value, role=$('role')?.value || 'customer';
+    const name=$('fullName')?.value.trim(), email=$('email')?.value.trim(), password=$('password')?.value;
     if(!name || !email || !password) return status('Enter your name, email, and password.',true);
     if(password.length<6) return status('Use a password with at least 6 characters.',true);
     if(!client) { status('Supabase is not configured. Follow SETUP-SUPABASE.md before creating a real account.',true); return; }
-    const {data,error}=await client.auth.signUp({email,password,options:{data:{full_name:name, role:role === 'provider' ? 'provider' : 'customer'}}});
+    const {data,error}=await client.auth.signUp({email,password,options:{data:{full_name:name}}});
     if(error) return status(error.message,true);
     sessionUser=data.session?.user || null;
     if(sessionUser){await loadProfile(sessionUser);syncAuthFlag();status('Account created. You are signed in.');}

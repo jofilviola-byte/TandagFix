@@ -106,7 +106,7 @@ function renderProviders() {
 function openProfile(id) {
     currentProvider=providers.find(p=>p.id===id);
     $("profileTitle").textContent=currentProvider.name+"'s profile";
-    $("profileContent").innerHTML=`<div class="panel"><div class="provider-top"><div class="avatar avatar-blank profile-avatar" aria-label="Provider profile photo placeholder"><span class="silhouette-head"></span><span class="silhouette-body"></span></div><div><h2 style="margin:0">${currentProvider.name}</h2><p class="muted">${currentProvider.category} · ⭐ ${currentProvider.rating} (${currentProvider.reviews} reviews)</p><span class="tag">${currentProvider.verified?"✓ Verified provider":"Provider profile"}</span></div></div><div class="two-col" style="margin-top:20px"><div><h3>About</h3><p>${currentProvider.about}</p><h3>Services offered</h3><p>${currentProvider.services}</p></div><div><h3>Rates & availability</h3><p><strong>Starting rate: ₱${currentProvider.price}</strong></p><p>${currentProvider.available?"Available today (sample status)":"Availability must be confirmed"}</p><h3>Work photos</h3><p class="muted">Work samples can be added by the provider in the full app.</p><h3>Customer reviews</h3><p>⭐ ${currentProvider.rating} average rating from ${currentProvider.reviews} sample reviews.</p></div></div><div class="profile-actions"><button onclick="startBooking(${currentProvider.id})">Book this provider</button><button class="secondary" onclick="TFChat.openProvider(${currentProvider.id})">💬 Message provider</button><button class="ghost" onclick="go('home')">Back to search</button></div></div>`;
+    $("profileContent").innerHTML=`<div class="panel"><div class="provider-top"><div class="avatar avatar-blank profile-avatar" aria-label="Provider profile photo placeholder"><span class="silhouette-head"></span><span class="silhouette-body"></span></div><div><h2 style="margin:0">${currentProvider.name}</h2><p class="muted">${currentProvider.category} · ⭐ ${currentProvider.rating} (${currentProvider.reviews} reviews)</p><span class="tag">${currentProvider.verified?"✓ Verified provider":"Provider profile"}</span></div></div><div class="two-col" style="margin-top:20px"><div><h3>About</h3><p>${currentProvider.about}</p><h3>Services offered</h3><p>${currentProvider.services}</p></div><div><h3>Rates & availability</h3><p><strong>Starting rate: ₱${currentProvider.price}</strong></p><p>${currentProvider.available?"Available today (sample status)":"Availability must be confirmed"}</p><h3>Work photos</h3><p class="muted">Work samples can be added by the provider in the full app.</p><h3>Customer reviews</h3><p>⭐ ${currentProvider.rating} average rating from ${currentProvider.reviews} sample reviews.</p></div></div><div class="profile-actions"><button onclick="startBooking(${currentProvider.id})">Book this provider</button><button class="secondary" onclick="go('home')">Back to search</button></div></div>`;
     go("profile")
 }
 function startBooking(id) {
@@ -182,7 +182,7 @@ function saveRating(id) {
     toast("Thank you for your review!")
 }
 $("saveAccount").onclick=()=> {
-    let name=$("fullName").value.trim(),email=$("email").value.trim(),role=$("role").value;
+    let name=$("fullName").value.trim(),email=$("email").value.trim(),role="customer";
     if(!name||!email) {
         toast("Please enter your name and email.");
         return
@@ -201,7 +201,7 @@ $("saveAccount").onclick=()=> {
 if(account) {
     $("fullName").value=account.name||"";
     $("email").value=account.email||"";
-    $("role").value=account.role||"customer"
+    
 }
 /* Initial rendering is performed at the end, after prototype data is initialized. */
 
@@ -262,7 +262,7 @@ function saveNotifications(){localStorage.setItem("tandagfixNotifications",JSON.
 function addNotification(message){notifications.unshift({id:Date.now()+Math.random(),message,created:new Date().toLocaleString(),read:false});saveNotifications();}
 const originalGo=go;
 go=function(view){
- const allViews=["home","bookings","provider","account","profile","bookingForm","admin","notifications"];
+ const allViews=["home","bookings","messages","provider","account","profile","bookingForm","admin","notifications"];
  allViews.forEach(v=>{const el=$(v+"View");if(el)el.classList.toggle("hidden",v!==view)});
  document.querySelectorAll("[data-view]").forEach(b=>b.classList.toggle("active",b.dataset.view===view));
  window.scrollTo({top:0,behavior:"smooth"});
@@ -271,7 +271,7 @@ go=function(view){
 };
 function providerCard(p){
  const checked=compareSelection.includes(p.id)?"checked":"";
- return `<article class="provider"><div class="provider-top"><div class="avatar avatar-blank" aria-label="Provider profile photo placeholder"><span class="silhouette-head"></span><span class="silhouette-body"></span></div><div><h3>${p.name}</h3><p>${p.category}</p><p>⭐ ${p.rating.toFixed(1)} (${p.reviews} reviews)</p></div></div><span class="tag" style="${p.available?"":"background:#fff0d6;color:#8a5b00"}">${p.available?"Available today":"Schedule needed"}</span><div class="details"><span>From <strong>₱${p.price}</strong></span><span>${p.verified?"✓ Verified":"New provider"}</span></div><p class="muted">${p.years||1}+ years experience · Tandag sample listing</p><label style="display:flex;align-items:center;gap:8px;margin:8px 0"><input type="checkbox" class="compare-check" data-provider="${p.id}" ${checked} style="width:auto"> Add to compare</label><div class="actions"><button class="secondary" onclick="openProfile(${p.id})">View profile</button><button onclick="startBooking(${p.id})">Book</button><button class="ghost tf-msg-btn" onclick="TFChat.openProvider(${p.id})">💬 Message</button></div></article>`;
+ return `<article class="provider"><div class="provider-top"><div class="avatar avatar-blank" aria-label="Provider profile photo placeholder"><span class="silhouette-head"></span><span class="silhouette-body"></span></div><div><h3>${p.name}</h3><p>${p.category}</p><p>⭐ ${p.rating.toFixed(1)} (${p.reviews} reviews)</p></div></div><span class="tag" style="${p.available?"":"background:#fff0d6;color:#8a5b00"}">${p.available?"Available today":"Schedule needed"}</span><div class="details"><span>From <strong>₱${p.price}</strong></span><span>${p.verified?"✓ Verified":"New provider"}</span></div><p class="muted">${p.years||1}+ years experience · Tandag sample listing</p><label style="display:flex;align-items:center;gap:8px;margin:8px 0"><input type="checkbox" class="compare-check" data-provider="${p.id}" ${checked} style="width:auto"> Add to compare</label><div class="actions"><button class="secondary" onclick="openProfile(${p.id})">View profile</button><button onclick="startBooking(${p.id})">Book</button></div></article>`;
 }
 const baseRenderProviders=renderProviders;
 renderProviders=function(){
@@ -287,7 +287,17 @@ startBooking=function(id){originalStartBooking(id);const fee=Math.round(currentP
 // Replace the booking handler so booking data records payment choice and commission math.
 $("bookingForm").onsubmit=e=>{e.preventDefault();if(!currentProvider)return;const service=Number(currentProvider.price),fee=Math.round(service*.10*100)/100;const b={id:Date.now(),providerId:currentProvider.id,providerName:currentProvider.name,category:currentProvider.category,price:service,platformFee:fee,providerEarnings:service-fee,paymentMethod:$("paymentMethod").value,date:$("bookingDate").value,time:$("bookingTime").value,address:$("address").value,description:$("jobDescription").value,status:"Requested",rating:null};bookings.unshift(b);persist();addNotification(`Booking request sent to ${b.providerName} for ${b.date}.`);$("bookingForm").reset();toast("Booking request saved. Demo checkout only — no payment taken.");go("bookings");};
 function renderEarnings(){const completed=bookings.filter(b=>b.status==="Completed");const gross=completed.reduce((s,b)=>s+(b.price||0),0);const commission=completed.reduce((s,b)=>s+(b.platformFee??(b.price||0)*.1),0);const net=gross-commission;$("providerEarnings").innerHTML=`<div class="provider-grid"><article class="provider"><p>Completed bookings</p><h2>${completed.length}</h2></article><article class="provider"><p>Service value</p><h2>₱${gross.toFixed(2)}</h2></article><article class="provider"><p>TandagFix commission (10%)</p><h2>₱${commission.toFixed(2)}</h2></article><article class="provider"><p>Provider earnings estimate</p><h2>₱${net.toFixed(2)}</h2></article></div><p class="muted">Illustrative only; no real payments are processed.</p>`;}
-function renderNotifications(){const el=$("notificationList");el.innerHTML=notifications.length?notifications.map(n=>`<article class="provider"><strong>${n.message}</strong><p class="muted">${n.created}</p><span class="tag">${n.read?"Read":"New"}</span></article>`).join(""):'<div class="panel empty" style="grid-column:1/-1">No notifications yet. Booking and verification updates will appear here.</div>';notifications=notifications.map(n=>({...n,read:true}));saveNotifications();}
+function renderNotifications(){
+  const el=$("notificationList");
+  el.innerHTML=notifications.length?notifications.map(n=>`<article class="provider"><strong>${n.message}</strong><p class="muted">${n.created}</p><span class="tag">${n.read?"Read":"New"}</span><div class="notif-actions"><button type="button" class="ghost" data-notif-delete="${n.id}" aria-label="Delete this notification">Delete</button></div></article>`).join(""):'<div class="panel empty" style="grid-column:1/-1">No notifications yet. Booking and verification updates will appear here.</div>';
+  notifications=notifications.map(n=>({...n,read:true}));saveNotifications();
+}
+// Delete one alert when the user taps its Delete button (event delegation covers re-rendered cards).
+function deleteNotification(id){
+  notifications=notifications.filter(n=>String(n.id)!==String(id));
+  saveNotifications();renderNotifications();toast("Notification deleted.");
+}
+(function(){const list=$("notificationList");if(list)list.addEventListener("click",e=>{const btn=e.target.closest("[data-notif-delete]");if(btn)deleteNotification(btn.dataset.notifDelete);});})();
 function renderAdmin(){const active=providers.filter(p=>p.verified).length;const completed=bookings.filter(b=>b.status==="Completed").length;const commission=bookings.filter(b=>b.status==="Completed").reduce((s,b)=>s+(b.platformFee??(b.price||0)*.1),0);$("adminMetrics").innerHTML=`<article class="provider"><p>Total bookings</p><h2>${bookings.length}</h2></article><article class="provider"><p>Active / verified sample providers</p><h2>${active}</h2></article><article class="provider"><p>Completed bookings</p><h2>${completed}</h2></article><article class="provider"><p>Commission earned (completed only)</p><h2>₱${commission.toFixed(2)}</h2></article>`;const pending=providers.filter(p=>!p.verified);$("adminProviders").innerHTML=pending.map(p=>`<article class="provider"><h3>${p.name}</h3><p>${p.category} · Sample provider</p><span class="tag">Verification pending</span><div class="actions"><button onclick="approveProvider(${p.id})">Approve</button><button class="secondary" onclick="rejectProvider(${p.id})">Reject</button></div></article>`).join("")||'<p class="muted">No sample providers are awaiting approval.</p>';const vr=$("adminVerificationRequests");if(vr)vr.innerHTML=verificationRequests.length?verificationRequests.map(r=>`<article class="provider"><h3>${r.name}</h3><p>File: ${r.fileName}</p><span class="tag">${r.status}</span><div class="actions"><button onclick="reviewVerification(${r.id},'Approved')">Approve upload</button><button class="secondary" onclick="reviewVerification(${r.id},'Rejected')">Reject upload</button></div></article>`).join(""):'<p class="muted">No uploaded ID documents yet.</p>';}
 function reviewVerification(id,status){verificationRequests=verificationRequests.map(r=>r.id===id?{...r,status}:r);localStorage.setItem("tandagfixVerification",JSON.stringify(verificationRequests));const r=verificationRequests.find(x=>x.id===id);addNotification(`Admin ${status.toLowerCase()} identity verification for ${r?.name||"provider"}.`);renderAdmin();toast(`Verification ${status.toLowerCase()} in demo.`);}
 function approveProvider(id){const p=providers.find(x=>x.id===id);if(!p)return;p.verified=true;addNotification(`Admin approved ${p.name}'s sample provider verification.`);renderAdmin();renderProviders();toast("Provider approved in this demo.");}
@@ -295,7 +305,7 @@ function rejectProvider(id){const p=providers.find(x=>x.id===id);if(!p)return;p.
 if($("verificationFile"))$("verificationFile").addEventListener("change",e=>{const file=e.target.files[0];if(!file)return;const request={id:Date.now(),name:account?.name||"Demo provider",fileName:file.name,status:"Pending manual review",size:file.size};verificationRequests.unshift(request);localStorage.setItem("tandagfixVerification",JSON.stringify(verificationRequests));$("verificationStatus").textContent=`Verification status: Pending manual review — ${file.name}`;addNotification(`Verification document submitted: ${file.name}. Awaiting manual admin review.`);toast("Demo upload recorded locally; no file was sent to a server.");});
 // Chat/call placeholder, attached to every booking card after render.
 const oldRenderBookings=renderBookings;
-renderBookings=function(){oldRenderBookings();document.querySelectorAll("#bookingList article.provider").forEach((card,i)=>{const b=bookings[i];if(!b)return;const info=document.createElement("p");info.className="muted";info.textContent=`Payment option: ${b.paymentMethod||"Not selected"} · Platform fee: ₱${Number(b.platformFee||0).toFixed(2)}`;card.appendChild(info);const contact=document.createElement("button");contact.className="ghost";contact.textContent="Chat / call provider";contact.onclick=()=>toast(`Demo placeholder: chat or call ${b.providerName} would open here.`);card.appendChild(contact);});};
+renderBookings=function(){oldRenderBookings();document.querySelectorAll("#bookingList article.provider").forEach((card,i)=>{const b=bookings[i];if(!b)return;const info=document.createElement("p");info.className="muted";info.textContent=`Payment option: ${b.paymentMethod||"Not selected"} · Platform fee: ₱${Number(b.platformFee||0).toFixed(2)}`;card.appendChild(info);});};
 // Status changes create a notification and refresh financial/admin summaries.
 const originalUpdateStatus=updateStatus;
 updateStatus=function(id,status){originalUpdateStatus(id,status);const b=bookings.find(x=>x.id===id);if(b)addNotification(`Booking with ${b.providerName} updated to: ${status}.`);renderEarnings();};

@@ -1,6 +1,7 @@
 # Payment logo sources
 
-- GCash logo: Wikimedia Commons, https://commons.wikimedia.org/wiki/File:GCash_logo.svg
-- Maya logo: Wikimedia Commons, https://commons.wikimedia.org/wiki/File:Maya_logo.svg (CC BY 4.0; source: Maya.ph; attribution to Maya Bank, Inc. / PayMaya Philippines, Inc.)
+- GCash logo: `assets/images/gcash.png`, supplied by the project owner.
+- Maya logo: `assets/images/maya.png`, supplied by the project owner.
+- Cash icon: `assets/images/cash.svg`, a simple illustration of a hand holding paper money, drawn for this project. Replace it with an official or licensed artwork if one is available.
 
-The checkout references the original SVG files hosted by Wikimedia Commons so the artwork is not a hand-drawn approximation. Internet access is required to load these two logos. These are visual payment choices only; real GCash/Maya payment processing is not connected.
+These are visual payment choices only. Real GCash and Maya payment processing is not connected.

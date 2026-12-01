@@ -32,34 +32,31 @@ New: reviews with comments, cancel/reschedule, provider days off + hidden booked
 GCash/Maya receipt upload + provider confirmation, commission ledger, per-booking chat, favorites, barangay filter,
 private ID upload with admin review, server-synced bookings (RLS-protected), Bisaya toggle, installable PWA (manifest + sw.js).
 
-## v6 messaging centre
+## Landing page (welcome.html)
+`welcome.html` is the account landing page: sign in or create an account (customer or provider) with Supabase. After success it opens `index.html`; if a session already exists it skips straight there. Guests can still open `index.html` directly and browse. The service worker caches it too.
 
-A dedicated **Messages** tab now connects homeowners and service providers. It works offline with
-`localStorage` and upgrades automatically when Supabase is configured.
+## Provider approval (v10)
+Every sign-up is a customer. Customers upload an ID, then apply as a provider in **Account**. Run `SETUP-SUPABASE-V3.sql` in Supabase. Admins review applications in the **Admin** tab and approve them with a listing ID, which is the only way the provider role is granted.
 
-**Conversation features**
-- Two-pane inbox: search, All / Unread / Archived filters, pin, mute, archive and delete.
-- One thread per booking **and** direct threads started from a provider card or profile.
-- Unread counts in the nav badge and browser tab title, read receipts (Sent / Seen), typing indicator,
-  message timestamps, day separators and an unread-on-open flow.
-- Photo attachments (compressed in the browser), image lightbox, quick replies and per-thread drafts.
-- Enter to send, Shift + Enter for a new line, auto-growing composer and `aria-live` announcements.
-- Booking context strip in the thread (date, time, status, price) with an **Open booking** shortcut.
-- Safety controls: block/unblock, report to admin, and a reminder to keep payments inside TandagFix.
-- Notifications link straight back to the conversation; guest/demo mode includes sample conversations
-  and clearly-labelled simulated provider replies.
+## Admin applicant profiles (v11)
+In **Admin**, click any provider card to open the applicant profile. It shows the application details and the required documents (currently a valid ID, viewable in the dialog). Approve or reject from the same dialog.
 
-**Server mode**
-1. Run `SETUP-SUPABASE-V3.sql` after the v1 and v2 scripts.
-2. Booking conversations are stored in the existing `messages` table with `attachment_path` and `read_at`.
-3. Realtime inserts, read receipts and private `chat-images` storage are enabled by the v3 script.
-4. Attachments are stored under `<booking_uuid>/…` and are only readable by the booking's customer,
-   linked provider, or an admin.
-5. Direct chats started from a provider card are stored on this device; once the homeowner books that
-   provider, the booking conversation syncs to the account.
+## Provider application requirements (v12)
+Run `SETUP-SUPABASE-V4.sql` in Supabase after the V3 file. A customer applies from **Account → Become a provider** and must provide:
+- A valid ID uploaded first (existing step), a selfie holding that ID, and an NBI or police clearance with its issue date (must be within 6 months)
+- Full legal name, email, a 09 mobile number, home barangay, and confirmation they are 18 or older
+- Main trade, services offered, years of experience, barangays served, working hours, and starting rate
+- At least two photos of past work (up to six); certificates, DTI registration, and TIN are optional
+- Two character references, each with a name and contact number
+- Five consents: background check, data privacy, code of conduct, 10% platform commission, and public profile
 
-**Files**
-- `js/chat.js` — messaging module (inbox, threads, composer, safety, Supabase sync).
-- `css/styles.css` — messaging layout, bubbles, badges and responsive/mobile styles.
-- `SETUP-SUPABASE-V3.sql` — schema, RLS, realtime and storage policies for chat.
+`submit_provider_application` re-checks every rule on the server, so the browser checks cannot be bypassed. Documents go to the private `provider-documents` bucket, and only the applicant and admins can open them. Admins review the full application in the **Admin** tab, and rejections can include a reason the applicant sees on their Account page.
 
+## Booking messages (v13)
+Customers and their assigned providers can chat about each booking, from the booking card (customer) and the provider request card. Messages refresh every 5 seconds while a chat is open and survive the background sync. Run `SETUP-SUPABASE-V5.sql` in Supabase after V4. Without Supabase, the chat is kept in this browser only.
+
+## Messages tab (v14)
+The **Messages** tab lists every booking conversation, with All, Unread, and Archived filters and a search box. Tap a conversation to open the thread. Unread counts and archive state are kept per browser. Run `SETUP-SUPABASE-V6.sql` after V5 so providers see customer names.
+
+## Edit and delete messages (v15)
+Your own chat messages can be edited (Edit, then Save) or deleted (Delete). A deleted message stays in the thread as "Message deleted" for both people, and its text is removed. Run `SETUP-SUPABASE-V7.sql` after V6.
