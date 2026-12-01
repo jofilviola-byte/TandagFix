@@ -2,7 +2,7 @@
 
 ## Project structure
 
-- `index.html` — main app page and interface structure
+- `app.html` — main app page and interface structure (the landing page is `index.html`)
 - `css/styles.css` — colors, layout, responsive design, and light/dark themes
 - `js/app.js` — provider data, search/filtering, booking flow, status tracking, ratings, and demo account logic
 - `assets/images/tandagfix-logo.jpeg` — TandagFix logo
@@ -11,7 +11,7 @@
 
 1. Extract the `TandagFix-Project.zip` archive.
 2. Keep the folder structure unchanged.
-3. Open `index.html` in a modern web browser.
+3. Open `index.html` (the landing page) in a modern web browser.
 4. For local development, open the folder in Visual Studio Code. You may use the Live Server extension, but it is not required for this simple prototype.
 
 ## Editing provider names
@@ -32,8 +32,8 @@ New: reviews with comments, cancel/reschedule, provider days off + hidden booked
 GCash/Maya receipt upload + provider confirmation, commission ledger, per-booking chat, favorites, barangay filter,
 private ID upload with admin review, server-synced bookings (RLS-protected), Bisaya toggle, installable PWA (manifest + sw.js).
 
-## Landing page (welcome.html)
-`welcome.html` is the account landing page: sign in or create an account (customer or provider) with Supabase. After success it opens `index.html`; if a session already exists it skips straight there. Guests can still open `index.html` directly and browse. The service worker caches it too.
+## Landing page (index.html)
+`index.html` is the account landing page: sign in or create an account (customer or provider) with Supabase. After success it opens `app.html`; if a session already exists it skips straight there. Guests can still open `app.html` directly and browse. The service worker caches it too.
 
 ## Provider approval (v10)
 Every sign-up is a customer. Customers upload an ID, then apply as a provider in **Account**. Run `SETUP-SUPABASE-V3.sql` in Supabase. Admins review applications in the **Admin** tab and approve them with a listing ID, which is the only way the provider role is granted.
