@@ -19,6 +19,8 @@
   const setNav = role => {
     document.querySelectorAll('[data-view="provider"]').forEach(el=>el.classList.toggle('hidden', !['provider','admin'].includes(role)));
     document.querySelectorAll('[data-view="admin"]').forEach(el=>el.classList.toggle('hidden', role!=='admin'));
+    // Messages only exist for signed-in users; guests never see the tab.
+    document.querySelectorAll('[data-view="messages"]').forEach(el=>el.classList.toggle('hidden', !sessionUser || role==='guest'));
     $('signOutBtn')?.classList.toggle('hidden', !sessionUser);
     syncAuthFlag();
     $('signUpBtn')?.classList.toggle('hidden', !!sessionUser);
@@ -156,6 +158,7 @@
     const role=window.tandagfixRole || account?.role || 'guest';
     if(view==='provider' && !['provider','admin'].includes(role)){status('Provider dashboard requires a provider or admin account.',true);view='account';}
     if(view==='admin' && role!=='admin'){status('Admin panel requires an authorized admin account.',true);view='account';}
+    if(view==='messages' && (role==='guest' || !sessionUser)){status('Sign in to use messages.',true);view='account';}
     return originalGo(view);
   };
   refreshAuth();
