@@ -1,4 +1,4 @@
-const CACHE = "tandagfix-v26";
+const CACHE = "tandagfix-v27";
 const SHELL = ["./", "index.html", "app.html", "css/styles.css", "js/app.js", "js/auth-gps.js", "js/provider-apply.js", "js/messages.js", "js/messages-inbox.js", "js/features.js", "js/tandag-geo.js", "js/map-live.js", "js/booking-flow.js", "js/ui.js", "js/v25-features.js", "js/settings.js", "js/supabase-config.js", "manifest.json", "assets/images/tandagfix-logo.jpeg", "assets/images/cash.svg", "assets/images/gcash.png", "assets/images/maya.png", "assets/images/iphone-front-frame.png"];
 self.addEventListener("install", e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)).then(() => self.skipWaiting())); });
 self.addEventListener("activate", e => { e.waitUntil(caches.keys().then(k => Promise.all(k.filter(x => x !== CACHE).map(x => caches.delete(x)))).then(() => self.clients.claim())); });
