@@ -32,6 +32,7 @@
    <button data-view="provider"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-8M22 20H2"/></svg><span>Provider Dashboard</span></button>
    <button data-view="notifications"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/></svg><span>Alerts</span></button>
    <button data-view="admin"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V5h16v15M8 9h8M8 13h8M8 17h5"/></svg><span>Admin</span></button>
+   <button data-view="settings"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg><span>Settings</span></button>
    <button data-view="account"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7z"/></svg><span>Account</span></button>
   </nav>
     <button aria-label="Switch light or dark mode" class="secondary" id="themeToggle">
@@ -72,59 +73,54 @@
       </button>
      </div>
     </div>
-    <div class="section-head">
-     <h2>
-      What do you need help with?
-     </h2>
-     <span class="muted">
-      Choose a category
-     </span>
+        <div class="section-head">
+     <h2>Local service providers</h2>
+     <span class="muted">Browse, filter, and book · sample listings</span>
     </div>
-    <div class="categories" id="categories">
-    </div>
-    <div class="section-head">
-     <h2>
-      Local service providers
-     </h2>
-     <span class="muted" id="resultCount">
-     </span>
-    </div>
-    <div class="panel">
-     <div class="filters">
+    <div class="ptab">
+     <div class="ptab-tools">
       <input aria-label="Search providers" class="search" id="searchInput" placeholder="🔎 Search name or service"/>
-      <select aria-label="Filter by category" id="categoryFilter">
-       <option value="">
-        All categories
-       </option>
-      </select>
-      <select aria-label="Filter by rating" id="ratingFilter">
-       <option value="0">
-        Any rating
-       </option>
-       <option value="4.8">
-        4.8 and above
-       </option>
-       <option value="4.5">
-        4.5 and above
-       </option>
-       <option value="4">
-        4.0 and above
-       </option>
-      </select>
+      <div class="categories" id="categories" role="group" aria-label="Categories"></div>
+      <select aria-label="Filter by category" hidden id="categoryFilter"><option value="">All categories</option></select>
+      <details class="ptab-filters" id="filterBox">
+       <summary>Filters<span id="filterCount"></span></summary>
+       <div class="ptab-fbody">
+        <label>Minimum rating
+         <select aria-label="Filter by rating" id="ratingFilter">
+          <option value="0">Any rating</option>
+          <option value="4.8">4.8 and above</option>
+          <option value="4.5">4.5 and above</option>
+          <option value="4">4.0 and above</option>
+         </select>
+        </label>
+        <label>Barangay
+         <select aria-label="Filter by barangay" id="barangayFilter">
+          <option value="">All barangays</option>
+          <option>Bagong Lungsod</option><option>Awasian</option><option>Telaje</option><option>Mabua</option>
+          <option>Bongtud</option><option>Dagocdoc</option><option>Pandanon</option><option>Quezon</option>
+         </select>
+        </label>
+        <button class="secondary" id="favToggle" type="button" aria-pressed="false">♡ Favorites only</button>
+       </div>
+      </details>
+     </div>
+     <div class="ptab-meta">
+      <strong id="resultCount"></strong>
       <select aria-label="Sort providers" id="sortFilter">
-       <option value="rating">
-        Highest rated
-       </option>
-       <option value="price">
-        Lowest starting price
-       </option>
-       <option value="name">
-        Name A&ndash;Z
-       </option>
+       <option value="rating">Highest rated</option>
+       <option value="price">Lowest starting price</option>
+       <option value="name">Name A&ndash;Z</option>
       </select>
      </div>
-     <div class="provider-grid" id="providerList"></div>
-     <div class="panel" style="margin-top:16px"><div class="section-head"><h3>Compare providers</h3><button class="secondary" id="compareBtn">Compare selected</button></div><p class="muted">Select 2 or 3 providers to compare rates, ratings, experience, and verification.</p><div id="compareResults" class="provider-grid"></div></div>
+     <div class="panel hidden" id="compareResults"></div>
+     <div class="ptab-list" id="providerList"></div>
+     <div class="cmp-bar hidden" id="compareBar" role="region" aria-label="Compare selection">
+      <span><strong id="compareCount">0 selected</strong> to compare</span>
+      <span class="cmp-actions">
+       <button class="ghost" id="compareClear" type="button">Clear</button>
+       <button id="compareSubmit" type="button" disabled>Compare</button>
+      </span>
+     </div>
     </div>
    </section>
    <section class="hidden" id="bookingsView">
@@ -383,6 +379,65 @@
      </form>
     </div>
    </section>
+   <section class="hidden" id="helpView" aria-labelledby="helpTitle">
+    <div class="panel cf-emerg" role="note">
+     <h2>🚨 Emergency?</h2>
+     <p>If there is a fire, a gas leak, or someone is hurt, call <strong>911</strong> first. Do not wait for a provider.</p>
+    </div>
+    <div class="panel">
+     <h2 id="helpTitle">Help center</h2>
+     <p class="muted">Quick answers to common questions.</p>
+     <div class="cf-faq">
+      <details><summary>How do I book a provider?</summary><p>Pick a provider from Home, tap Book, choose a date and time, add your address and a short job description, then send the request.</p></details>
+      <details><summary>When can I cancel or reschedule?</summary><p>From My Bookings, while the booking is still Requested or Accepted. Open the Reschedule option or tap Cancel booking.</p></details>
+      <details><summary>How do payments work?</summary><p>Choose Cash, GCash, or Maya. For GCash or Maya, upload your payment receipt so your provider can confirm it.</p></details>
+      <details><summary>Do I have a promo code?</summary><p>Enter it on the booking form before you send your request. The discount shows on your booking and receipt.</p></details>
+      <details><summary>How do I get a receipt?</summary><p>Completed bookings have a Download receipt button in My Bookings.</p></details>
+      <details><summary>Something went wrong with a job.</summary><p>Open the booking in My Bookings and tap Report a problem. Admins review every report.</p></details>
+      <details><summary>How do I become a provider?</summary><p>Create an account, then apply from Account, under Become a provider. An admin reviews every application before the provider account is activated.</p></details>
+     </div>
+    </div>
+   </section>
+   <section class="hidden" id="settingsView" aria-labelledby="settingsTitle">
+    <div class="panel">
+     <h2 id="settingsTitle">Settings</h2>
+     <p class="muted">Settings are saved in this browser.</p>
+    </div>
+    <div class="panel">
+     <h3>Appearance</h3>
+     <label class="cf-toggle"><input type="checkbox" id="setDark"> Dark mode</label>
+     <label class="cf-toggle"><input type="checkbox" id="setLarge"> Larger text</label>
+     <label class="cf-toggle"><input type="checkbox" id="setMotion"> Reduce motion</label>
+    </div>
+    <div class="panel">
+     <h3>Language</h3>
+     <label class="cf-toggle"><input type="radio" name="setLang" value="en"> English</label>
+     <label class="cf-toggle"><input type="radio" name="setLang" value="ceb"> Bisaya</label>
+    </div>
+    <div class="panel">
+     <h3>Notifications</h3>
+     <label class="cf-toggle"><input type="checkbox" id="setAlerts"> Booking status alerts</label>
+     <div class="field"><label for="setReminders">Appointment reminders</label>
+      <select id="setReminders"><option value="both">Today and tomorrow</option><option value="today">Today only</option><option value="off">Off</option></select></div>
+    </div>
+    <div class="panel">
+     <h3>Profile</h3>
+     <form id="setProfile" class="cf-body" style="padding:0">
+      <div class="field"><label for="setName">Full name</label><input id="setName" maxlength="80" autocomplete="name"></div>
+      <div class="field"><label for="setPhone">Mobile number</label><input id="setPhone" type="tel" placeholder="09XXXXXXXXX" pattern="09[0-9]{9}" autocomplete="tel"></div>
+      <div class="field"><label for="setBarangay">Home barangay</label><input id="setBarangay" maxlength="60" placeholder="e.g. Awasian"></div>
+      <div class="actions"><button type="submit">Save profile</button></div>
+     </form>
+    </div>
+    <div class="panel">
+     <h3>Your data</h3>
+     <p class="muted">Download a copy of your bookings, reports, and alerts, or clear them from this browser.</p>
+     <div class="actions">
+      <button type="button" class="secondary" id="setExport">Download my data</button>
+      <button type="button" class="ghost" id="setClear">Clear data in this browser</button>
+     </div>
+    </div>
+   </section>
    <div class="footer">
     TandagFix &middot; Trusted People. Reliable Services. A Better Home. 
    </div>
@@ -402,6 +457,8 @@
   <script src="js/messages.js" defer></script>
   <script src="js/messages-inbox.js" defer></script>
   <script src="js/ui.js" defer></script>
+  <script src="js/v25-features.js" defer></script>
+  <script src="js/settings.js" defer></script>
  <script>
   // Payment tiles update the existing select field used by the booking handler.
   (function(){

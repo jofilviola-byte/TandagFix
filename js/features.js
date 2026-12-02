@@ -142,19 +142,6 @@ const _op = openProfile; openProfile = async function (id) {
   $("profileContent").querySelector(".panel").insertAdjacentHTML("beforeend", `<div id="liveReviews">${html}</div>`);
 };
 
-/* ---------- discovery: favorites + barangay filter + card extras ---------- */
-$("sortFilter").insertAdjacentHTML("afterend", `<select id="barangayFilter" aria-label="Filter by barangay"><option value="">All barangays</option>${BARANGAYS.map(b => `<option>${b}</option>`).join("")}</select><button type="button" class="secondary" id="favToggle">♡ Favorites only</button>`);
-$("barangayFilter").onchange = () => renderProviders();
-$("favToggle").onclick = () => { favOnly = !favOnly; $("favToggle").textContent = favOnly ? "♥ Favorites only" : "♡ Favorites only"; renderProviders(); };
-const _fp = filteredProviders; filteredProviders = () => _fp().filter(p => (!$("barangayFilter").value || p.barangay === $("barangayFilter").value) && (!favOnly || favs.includes(p.id)));
-const _rp = renderProviders; renderProviders = function () {
-  _rp(); document.querySelectorAll("#providerList .compare-check").forEach(c => {
-    const id = Number(c.dataset.provider), p = providers.find(x => x.id === id), card = c.closest("article");
-    card.querySelector(".provider-top").insertAdjacentHTML("beforeend", `<button class="ghost" style="margin-left:auto" aria-label="Save to favorites" onclick="TF.fav(${id})">${favs.includes(id) ? "♥" : "♡"}</button>`);
-    card.querySelector(".muted").insertAdjacentHTML("afterend", `<p class="muted">📍 ${esc(p.barangay)}</p>`);
-  });
-};
-
 /* ---------- real ID upload (private bucket) + admin review ---------- */
 const vf = $("verificationFile"), nvf = vf.cloneNode(true); vf.replaceWith(nvf);
 document.querySelectorAll("#accountView p.muted").forEach(p => { if (p.textContent.includes("stays in this browser")) p.textContent = "Upload an ID image/PDF. When you are signed in, it is stored privately and only you and TandagFix admins can open it."; });

@@ -51,8 +51,20 @@
     .t1{left:6%;top:14%}.t2{left:18%;top:70%}.t3{left:44%;top:4%}.t4{right:18%;top:12%}.t5{right:6%;top:58%}.t6{right:30%;top:82%}
     .ring{position:absolute;left:50%;top:50%;width:min(560px,130vw);aspect-ratio:1;transform:translate(-50%,-50%);border-radius:50%;border:1px dashed var(--line);opacity:.8;pointer-events:none}
     .ring.r2{width:min(400px,95vw)}
-    .phone{position:absolute;left:50%;top:0;transform:translateX(-50%);width:min(290px,70vw);aspect-ratio:9/18.5;border-radius:38px;background:#0b1020;padding:12px;box-shadow:0 40px 80px -30px #1e1b4bcc;will-change:transform}
-    .screen{width:100%;height:100%;border-radius:28px;background:var(--bg);overflow:hidden;padding:18px 16px;display:flex;flex-direction:column;gap:10px;text-align:left}
+    .phone{position:absolute;left:50%;top:0;transform:translateX(-50%);width:min(290px,70vw);aspect-ratio:470/870;filter:drop-shadow(0 34px 36px #1e1b4b59);will-change:transform}
+    .phone::after{content:"";position:absolute;inset:0;background:url("assets/images/iphone-front-frame.png") center/100% 100% no-repeat;pointer-events:none;z-index:2}
+    .screen{position:absolute;left:7.02%;top:3.68%;width:85.53%;height:93.33%;z-index:1;border-radius:28px;background:var(--bg);overflow:hidden;padding:54px 16px 18px;display:flex;flex-direction:column;gap:10px;text-align:left}
+    .sbar{position:absolute;left:0;right:0;top:0;height:46px;padding:0 16px;display:flex;align-items:center;justify-content:space-between;font-weight:700;font-size:12px;color:var(--text);z-index:1;pointer-events:none}
+    .sb-time{display:flex;align-items:center;gap:5px;letter-spacing:-.01em;font-variant-numeric:tabular-nums;margin-top:4px}
+    .sb-moon{width:12px;height:12px;fill:currentColor}
+    .sb-right{display:flex;align-items:center;gap:5px;margin-top:4px}
+    .sb-signal{width:16px;height:11px;fill:currentColor}
+    .sb-signal .off{opacity:.35}
+    .sb-wifi{width:14px;height:11px;fill:currentColor}
+    .sb-batt{position:relative;display:inline-flex;align-items:center;justify-content:center;width:23px;height:11px;border:1.2px solid color-mix(in srgb,currentColor 45%,transparent);border-radius:4px;font-size:9px;font-weight:800;line-height:1;color:var(--text);padding:0 1px;box-sizing:border-box}
+    .sb-batt:after{content:"";position:absolute;right:-4px;top:3.5px;width:2px;height:4px;border-radius:0 2px 2px 0;background:color-mix(in srgb,currentColor 45%,transparent)}
+    .sb-batt i{position:absolute;left:1px;top:1px;bottom:1px;width:31%;border-radius:2px;background:currentColor;opacity:.9}
+    .sb-batt b{position:relative;font-weight:800}
     .screen .hd{font-weight:800;font-size:15px}
     .screen .card{background:var(--solid);border:1px solid var(--line);border-radius:14px;padding:12px;font-size:13px}
     .screen .card b{display:block;font-size:14px}
@@ -163,6 +175,9 @@
       <div class="hero-ctas reveal" style="--d:320ms">
         <a class="btn-solid" href="#auth" data-mode="signup">Create an account →</a>
         <a class="btn-ghost" href="#auth" data-mode="signin">Sign in</a>
+        <button class="btn-watch" id="watchVideoBtn" type="button" aria-haspopup="dialog" aria-controls="promoDialog">
+          <span class="play-ic" aria-hidden="true">▶</span> Watch the video
+        </button>
       </div>
 
       <div class="stage reveal" style="--d:420ms" aria-hidden="true">
@@ -177,6 +192,16 @@
         </div>
         <div class="phone" id="phone">
           <div class="screen">
+            <div class="sbar" aria-hidden="true">
+              <span class="sb-time">11:29
+                <svg class="sb-moon" viewBox="0 0 16 16"><path d="M14.2 10.6A6.6 6.6 0 0 1 5.4 1.8a6.6 6.6 0 1 0 8.8 8.8z"/></svg>
+              </span>
+              <span class="sb-right">
+                <svg class="sb-signal" viewBox="0 0 17 12"><rect x="0" y="8" width="2.4" height="3.4" rx="1"/><rect x="4" y="5.6" width="2.4" height="5.8" rx="1"/><rect x="8" y="3" width="2.4" height="8.4" rx="1" class="off"/><rect x="12" y="0" width="2.4" height="11.4" rx="1" class="off"/></svg>
+                <svg class="sb-wifi" viewBox="0 0 16 12"><path d="M8 11.6 .6 4.1A10.8 10.8 0 0 1 15.4 4.1z"/></svg>
+                <span class="sb-batt"><i></i><b>31</b></span>
+              </span>
+            </div>
             <div class="hd">Find a service</div>
             <div class="card"><b>Juan Dela Cruz</b><small>Electrician · ⭐ 4.9 (120 reviews)</small><br><span class="pill-ok">Available today</span></div>
             <div class="card"><b>Cathy Villanueva</b><small>Cleaner · ⭐ 4.9 (44 reviews)</small><br><span class="pill-ok">Available today</span></div>
@@ -307,6 +332,22 @@
     </section>
   </main>
 
+  <!-- PROMO VIDEO -->
+  <dialog class="promo-dialog" id="promoDialog" aria-labelledby="promoTitle">
+    <div class="promo-box">
+      <div class="promo-head">
+        <h2 id="promoTitle">See TandagFix in action</h2>
+        <button type="button" class="promo-close" id="promoClose" aria-label="Close video">✕</button>
+      </div>
+      <video id="promoVideo" class="promo-video" controls playsinline preload="metadata"
+        poster="assets/video/tandagfix-promo-poster.jpg">
+        <source src="assets/video/tandagfix-promo.mp4" type="video/mp4">
+        Your browser can't play this video. You can
+        <a href="assets/video/tandagfix-promo.mp4" download>download it here</a>.
+      </video>
+    </div>
+  </dialog>
+
   <footer class="lp-foot">TandagFix · Trusted People. Reliable Services. A Better Home.</footer>
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
@@ -327,6 +368,23 @@
       applyTheme(dark);
       localStorage.setItem('tandagfixTheme', dark ? 'dark' : 'light');
     });
+
+    // ---- Promo video dialog ----
+    const promo = $('promoDialog'), promoVideo = $('promoVideo');
+    const openPromo = () => {
+      if (typeof promo.showModal === 'function') promo.showModal();
+      else promo.setAttribute('open', '');
+      promoVideo.play().catch(() => {}); // autoplay may be blocked; the user can press play
+    };
+    const closePromo = () => {
+      promoVideo.pause();
+      if (typeof promo.close === 'function') promo.close();
+      else promo.removeAttribute('open');
+    };
+    $('watchVideoBtn').addEventListener('click', openPromo);
+    $('promoClose').addEventListener('click', closePromo);
+    promo.addEventListener('click', e => { if (e.target === promo) closePromo(); }); // click backdrop
+    promo.addEventListener('close', () => promoVideo.pause());
 
     // ---- Scroll reveal ----
     const io = new IntersectionObserver(entries => entries.forEach(en => {

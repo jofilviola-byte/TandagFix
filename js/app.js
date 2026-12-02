@@ -85,24 +85,92 @@ function renderCategories() {
     if (categories.some(([name])=>name===selectedCategory) || selectedCategory==="") filter.value=selectedCategory;
     else filter.value=currentValue;
 }
+/* ---------- Local service providers: compact list, filters, compare bar ---------- */
+const PROVIDER_BARANGAYS = ["Bagong Lungsod", "Awasian", "Telaje", "Mabua", "Bongtud", "Dagocdoc", "Pandanon", "Quezon"];
+let providerFavOnly = false;
+const savedFavs = () => JSON.parse(localStorage.getItem("tfFavs") || "[]");
 function filteredProviders() {
-    let list=providers.filter(p=>(!$("categoryFilter").value||p.category===$("categoryFilter").value)&&p.rating>=Number($("ratingFilter").value)&&(! $("searchInput").value||(`${p.name} ${p.category} ${p.services}`).toLowerCase().includes($("searchInput").value.toLowerCase())));
-    let sort=$("sortFilter").value;
-    list.sort((a,b)=>sort==="price"?a.price-b.price:sort==="name"?a.name.localeCompare(b.name):b.rating-a.rating);
-    return list
+    const q = $("searchInput").value.trim().toLowerCase();
+    const cat = $("categoryFilter").value, minRating = Number($("ratingFilter").value), bar = $("barangayFilter").value;
+    const favs = savedFavs();
+    const list = providers.filter(p =>
+        (!cat || p.category === cat) &&
+        p.rating >= minRating &&
+        (!bar || p.barangay === bar) &&
+        (!providerFavOnly || favs.includes(p.id)) &&
+        (!q || `${p.name} ${p.category} ${p.services || ""}`.toLowerCase().includes(q)));
+    const sort = $("sortFilter").value;
+    list.sort((a, b) => sort === "price" ? a.price - b.price : sort === "name" ? a.name.localeCompare(b.name) : b.rating - a.rating);
+    return list;
 }
-function providerCard(p) {
-    return `<article class="provider"><div class="provider-top"><div class="avatar avatar-blank" aria-label="Provider profile photo placeholder"><span class="silhouette-head"></span><span class="silhouette-body"></span></div><div><h3>${p.name}</h3><p>${p.category}</p><p>⭐ ${p.rating.toFixed(1)} (${p.reviews} reviews)</p></div></div><span class="tag" style="${p.available?"":"background:#fff0d6;color:#8a5b00"}">${p.available?"Available today":"Schedule needed"}</span><div class="details"><span>From <strong>₱${p.price}</strong></span><span>${p.verified?"✓ Verified":"New provider"}</span></div><div class="actions"><button class="secondary" onclick="openProfile(${p.id})">View profile</button><button onclick="startBooking(${p.id})">Book</button></div></article>`
+function providerRow(p) {
+    const isFav = savedFavs().includes(p.id), inCompare = compareSelection.includes(p.id);
+    const initials = p.name.split(" ").filter(Boolean).map(w => w[0]).slice(0, 2).join("");
+    return `<article class="prow">
+      <input type="checkbox" class="cmp-check" data-provider="${p.id}" aria-label="Add ${p.name} to compare" ${inCompare ? "checked" : ""}>
+      <button type="button" class="prow-main" onclick="openProfile(${p.id})" aria-label="View ${p.name}'s profile">
+        <span class="prow-av" aria-hidden="true">${initials}</span>
+        <span class="prow-info"><strong>${p.name}</strong>
+          <span class="prow-meta">${p.category} · ⭐ ${p.rating.toFixed(1)} · ₱${p.price} · <span class="${p.available ? "ok" : "warn"}">${p.available ? "Today" : "Schedule"}</span></span>
+        </span>
+      </button>
+      <button type="button" class="prow-fav" aria-label="${isFav ? "Remove from" : "Save to"} favorites" aria-pressed="${isFav}" onclick="TF.fav(${p.id})">${isFav ? "♥" : "♡"}</button>
+      <button type="button" class="prow-book" onclick="startBooking(${p.id})">Book</button>
+    </article>`;
 }
 function renderProviders() {
-    let list=filteredProviders();
-    $("providerList").innerHTML=list.length?list.map(providerCard).join(""):'<div class="empty" style="grid-column:1/-1">No providers match. Try another category or search.</div>';
-    $("resultCount").textContent=`${list.length} provider${list.length===1?"":"s"} · sample demo data`
+    const list = filteredProviders();
+    $("providerList").innerHTML = list.length ? list.map(providerRow).join("") : '<div class="empty">No providers match. Try another category, or clear the filters.</div>';
+    $("resultCount").textContent = `${list.length} provider${list.length === 1 ? "" : "s"}`;
+    const active = [$("ratingFilter").value !== "0", !!$("barangayFilter").value, providerFavOnly].filter(Boolean).length;
+    $("filterCount").textContent = active ? ` · ${active}` : "";
+    $("favToggle").textContent = providerFavOnly ? "♥ Favorites only" : "♡ Favorites only";
+    $("favToggle").setAttribute("aria-pressed", String(providerFavOnly));
 }
-["searchInput","categoryFilter","ratingFilter","sortFilter"].forEach(id=>$(id).addEventListener(id==="searchInput"?"input":"change",()=> {
-    selectedCategory=$("categoryFilter").value;renderCategories();renderProviders()
+["searchInput", "categoryFilter", "ratingFilter", "sortFilter", "barangayFilter"].forEach(id => $(id).addEventListener(id === "searchInput" ? "input" : "change", () => {
+    selectedCategory = $("categoryFilter").value; renderCategories(); renderProviders();
+}));
+$("favToggle").onclick = () => { providerFavOnly = !providerFavOnly; renderProviders(); };
+$("providerList").addEventListener("change", e => {
+    const box = e.target.closest(".cmp-check"); if (!box) return;
+    const id = Number(box.dataset.provider);
+    compareSelection = box.checked ? [...compareSelection.filter(x => x !== id), id] : compareSelection.filter(x => x !== id);
+    if (compareSelection.length > 3) { compareSelection = compareSelection.slice(-3); toast("You can compare up to 3 providers at once."); }
+    localStorage.setItem("tandagfixCompare", JSON.stringify(compareSelection));
+    renderProviders(); renderCompareBar();
+    if (!$("compareResults").classList.contains("hidden")) renderCompare();
+});
+function renderCompareBar() {
+    const n = compareSelection.length;
+    $("compareBar").classList.toggle("hidden", n === 0);
+    $("compareCount").textContent = `${n} selected`;
+    $("compareSubmit").disabled = n < 2;
 }
-));
+function renderCompare() {
+    const box = $("compareResults");
+    const chosen = compareSelection.map(id => providers.find(p => p.id === id)).filter(Boolean);
+    if (!chosen.length) { box.classList.add("hidden"); box.innerHTML = ""; return; }
+    const rows = [
+        ["Service", p => p.category], ["Starting price", p => `₱${p.price}`],
+        ["Rating", p => `⭐ ${p.rating} (${p.reviews})`], ["Experience", p => `${p.years || 1}+ years`],
+        ["Verification", p => p.verified ? "Verified" : "Pending / unverified"],
+        ["Availability", p => p.available ? "Available today" : "Schedule needed"]
+    ];
+    box.innerHTML = `<div class="cmp-head"><h3>Compare providers</h3><button class="ghost" id="cmpClose" type="button">Close</button></div>
+      <div class="cmp-scroll"><table class="cmp-table"><thead><tr><th></th>${chosen.map(p => `<th>${p.name}</th>`).join("")}</tr></thead>
+      <tbody>${rows.map(([label, fn]) => `<tr><th>${label}</th>${chosen.map(p => `<td>${fn(p)}</td>`).join("")}</tr>`).join("")}</tbody></table></div>`;
+    box.classList.remove("hidden");
+    $("cmpClose").onclick = () => box.classList.add("hidden");
+}
+$("compareSubmit").onclick = () => {
+    if (compareSelection.length < 2) return toast("Select at least 2 providers to compare.");
+    renderCompare(); $("compareResults").scrollIntoView({ behavior: "smooth", block: "start" });
+};
+$("compareClear").onclick = () => {
+    compareSelection = []; localStorage.setItem("tandagfixCompare", "[]");
+    renderProviders(); renderCompare(); renderCompareBar();
+};
+
 function openProfile(id) {
     currentProvider=providers.find(p=>p.id===id);
     $("profileTitle").textContent=currentProvider.name+"'s profile";
@@ -269,19 +337,6 @@ go=function(view){
  if(view==="home")renderProviders(); if(view==="bookings")renderBookings(); if(view==="provider"){renderProviderRequests();renderEarnings();}
  if(view==="admin")renderAdmin(); if(view==="notifications")renderNotifications();
 };
-function providerCard(p){
- const checked=compareSelection.includes(p.id)?"checked":"";
- return `<article class="provider"><div class="provider-top"><div class="avatar avatar-blank" aria-label="Provider profile photo placeholder"><span class="silhouette-head"></span><span class="silhouette-body"></span></div><div><h3>${p.name}</h3><p>${p.category}</p><p>⭐ ${p.rating.toFixed(1)} (${p.reviews} reviews)</p></div></div><span class="tag" style="${p.available?"":"background:#fff0d6;color:#8a5b00"}">${p.available?"Available today":"Schedule needed"}</span><div class="details"><span>From <strong>₱${p.price}</strong></span><span>${p.verified?"✓ Verified":"New provider"}</span></div><p class="muted">${p.years||1}+ years experience · Tandag sample listing</p><label style="display:flex;align-items:center;gap:8px;margin:8px 0"><input type="checkbox" class="compare-check" data-provider="${p.id}" ${checked} style="width:auto"> Add to compare</label><div class="actions"><button class="secondary" onclick="openProfile(${p.id})">View profile</button><button onclick="startBooking(${p.id})">Book</button></div></article>`;
-}
-const baseRenderProviders=renderProviders;
-renderProviders=function(){
- const list=filteredProviders();
- $("providerList").innerHTML=list.length?list.map(providerCard).join(""):'<div class="empty" style="grid-column:1/-1">No providers match. Try another category or search.</div>';
- $("resultCount").textContent=`${list.length} provider${list.length===1?"":"s"} · 18 sample Tandag providers`;
- document.querySelectorAll(".compare-check").forEach(c=>c.onchange=()=>{const id=Number(c.dataset.provider);compareSelection=c.checked?[...compareSelection.filter(x=>x!==id),id]:compareSelection.filter(x=>x!==id);if(compareSelection.length>3){compareSelection.shift();toast("Compare up to 3 providers at once.")}localStorage.setItem("tandagfixCompare",JSON.stringify(compareSelection));renderProviders();});
-};
-function renderCompare(){const chosen=compareSelection.map(id=>providers.find(p=>p.id===id)).filter(Boolean);$("compareResults").innerHTML=chosen.length?`<div class="panel" style="grid-column:1/-1;overflow-x:auto"><table style="width:100%;border-collapse:collapse"><thead><tr><th align="left">Provider</th>${chosen.map(p=>`<th align="left">${p.name}</th>`).join("")}</tr></thead><tbody>${[["Service",p=>p.category],["Starting price",p=>`₱${p.price}`],["Rating",p=>`⭐ ${p.rating} (${p.reviews})`],["Experience",p=>`${p.years||1}+ years`],["Verification",p=>p.verified?"Verified":"Pending / unverified"],["Availability",p=>p.available?"Available today":"Schedule needed"]].map(([label,fn])=>`<tr><th align="left" style="padding:8px;border-top:1px solid var(--line)">${label}</th>${chosen.map(p=>`<td style="padding:8px;border-top:1px solid var(--line)">${fn(p)}</td>`).join("")}</tr>`).join("")}</tbody></table><button class="ghost" onclick="compareSelection=[];localStorage.setItem('tandagfixCompare','[]');renderProviders();renderCompare()">Clear comparison</button></div>`:'<p class="muted" style="grid-column:1/-1">No providers selected yet.</p>';}
-if($("compareBtn"))$("compareBtn").onclick=()=>{if(compareSelection.length<2){toast("Select at least 2 providers to compare.");return}if(compareSelection.length>3)compareSelection=compareSelection.slice(-3);renderCompare();$("compareResults").scrollIntoView({behavior:"smooth",block:"nearest"});};
 const originalStartBooking=startBooking;
 startBooking=function(id){originalStartBooking(id);const fee=Math.round(currentProvider.price*.10*100)/100;$("checkoutBreakdown").innerHTML=`<div style="display:flex;justify-content:space-between;gap:10px"><span>Service estimate</span><strong>₱${currentProvider.price.toFixed(2)}</strong></div><div style="display:flex;justify-content:space-between;gap:10px"><span>TandagFix platform fee (10%)</span><strong>₱${fee.toFixed(2)}</strong></div><hr><div style="display:flex;justify-content:space-between;gap:10px"><strong>Estimated checkout total</strong><strong>₱${(currentProvider.price+fee).toFixed(2)}</strong></div><p class="muted" style="font-size:12px">The platform fee is a prototype illustration. Confirm actual pricing before service.</p>`;};
 // Replace the booking handler so booking data records payment choice and commission math.
@@ -309,4 +364,5 @@ renderBookings=function(){oldRenderBookings();document.querySelectorAll("#bookin
 // Status changes create a notification and refresh financial/admin summaries.
 const originalUpdateStatus=updateStatus;
 updateStatus=function(id,status){originalUpdateStatus(id,status);const b=bookings.find(x=>x.id===id);if(b)addNotification(`Booking with ${b.providerName} updated to: ${status}.`);renderEarnings();};
-renderCategories();renderProviders();renderCompare();
+providers.forEach(p => { p.barangay = p.barangay || PROVIDER_BARANGAYS[p.id % PROVIDER_BARANGAYS.length]; });
+renderCategories();renderProviders();renderCompareBar();
