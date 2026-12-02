@@ -110,7 +110,7 @@
       gpsPoint={latitude:pos.coords.latitude,longitude:pos.coords.longitude,accuracy:Math.round(pos.coords.accuracy)};
       localStorage.setItem('tandagfixBookingGPS',JSON.stringify(gpsPoint));
       const addr=$('address'); const gpsText=`GPS ${gpsPoint.latitude.toFixed(6)}, ${gpsPoint.longitude.toFixed(6)} (±${gpsPoint.accuracy} m)`;
-      if(addr && !addr.value.includes('GPS ')) addr.value=(addr.value.trim()?addr.value.trim()+' — ':'')+gpsText;
+      if(addr){ const base=addr.value.replace(/\s*[—-]?\s*GPS\s+-?\d+\.\d+,\s*-?\d+\.\d+.*$/i,'').trim(); addr.value=(base?base+' — ':'')+gpsText; }
       label.textContent=`Location attached: ${gpsPoint.latitude.toFixed(5)}, ${gpsPoint.longitude.toFixed(5)} (accuracy about ${gpsPoint.accuracy} m).`;
     },err=>{label.textContent=err.code===1?'Location permission was denied. You can enter the address manually.':'Could not get GPS. Check location settings and try again.';},{enableHighAccuracy:true,timeout:15000,maximumAge:30000});
   });

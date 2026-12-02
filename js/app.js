@@ -40,7 +40,7 @@ function go(view) {
     const roleNow = account?.role || "guest";
     if(view === "provider" && !["provider","admin"].includes(roleNow)){ toast("Sign in with a provider or admin account to access this dashboard."); view="account"; }
     if(view === "admin" && roleNow !== "admin"){ toast("Admin access is restricted to authorized admin accounts."); view="account"; }
-    ["home","bookings","provider","account","profile","bookingForm"].forEach(v=>$(v+"View").classList.toggle("hidden",v!==view));
+    ["home","bookings","provider","account","profile","bookingForm","map"].forEach(v=>$(v+"View").classList.toggle("hidden",v!==view));
     document.querySelectorAll("[data-view]").forEach(b=>b.classList.toggle("active",b.dataset.view===view));
     window.scrollTo( {
         top:0,behavior:"smooth"
@@ -330,7 +330,7 @@ function saveNotifications(){localStorage.setItem("tandagfixNotifications",JSON.
 function addNotification(message){notifications.unshift({id:Date.now()+Math.random(),message,created:new Date().toLocaleString(),read:false});saveNotifications();}
 const originalGo=go;
 go=function(view){
- const allViews=["home","bookings","messages","provider","account","profile","bookingForm","admin","notifications"];
+ const allViews=["home","bookings","messages","provider","account","profile","bookingForm","admin","notifications","map"];
  allViews.forEach(v=>{const el=$(v+"View");if(el)el.classList.toggle("hidden",v!==view)});
  document.querySelectorAll("[data-view]").forEach(b=>b.classList.toggle("active",b.dataset.view===view));
  window.scrollTo({top:0,behavior:"smooth"});
