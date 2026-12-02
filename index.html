@@ -176,7 +176,7 @@
         <a class="btn-solid" href="#auth" data-mode="signup">Create an account →</a>
         <a class="btn-ghost" href="#auth" data-mode="signin">Sign in</a>
         <button class="btn-watch" id="watchVideoBtn" type="button" aria-haspopup="dialog" aria-controls="promoDialog">
-          <span class="play-ic" aria-hidden="true">▶</span> See TandagFix in action
+          <span class="play-ic" aria-hidden="true">▶</span> See TandagFix Flow
         </button>
       </div>
 
@@ -339,12 +339,22 @@
         <h2 id="promoTitle">See TandagFix in action</h2>
         <button type="button" class="promo-close" id="promoClose" aria-label="Close video">✕</button>
       </div>
-      <video id="promoVideo" class="promo-video" controls playsinline preload="metadata"
-        poster="assets/video/tandagfix-promo-poster.jpg">
-        <source src="assets/video/tandagfix-promo.mp4" type="video/mp4">
-        Your browser can't play this video. You can
-        <a href="assets/video/tandagfix-promo.mp4" download>download it here</a>.
-      </video>
+      <div class="promo-stage" id="promoStage">
+        <video id="promoVideo" class="promo-video" controls playsinline preload="metadata"
+          poster="assets/video/tandagfix-promo-poster.jpg">
+          <source src="assets/video/tandagfix-promo.mp4" type="video/mp4">
+          Your browser can't play this video. You can
+          <a href="assets/video/tandagfix-promo.mp4" download>download it here</a>.
+        </video>
+        <button type="button" class="promo-play" id="promoPlay" aria-label="Play video"></button>
+        <span class="promo-chip">Promo · 50 sec</span>
+      </div>
+      <div class="promo-chapters"><span>Find a pro</span><span>Book &amp; pay</span><span>Track bookings</span></div>
+      <p class="promo-desc">A 50-second tour of booking a trusted local pro in Tandag, from search to confirmation.</p>
+      <div class="promo-actions">
+        <button type="button" class="promo-ghost" id="promoCloseBottom">Close</button>
+        <a class="promo-go" href="app.html">Start booking</a>
+      </div>
     </div>
   </dialog>
 
@@ -383,6 +393,17 @@
     };
     $('watchVideoBtn').addEventListener('click', openPromo);
     $('promoClose').addEventListener('click', closePromo);
+    $('promoCloseBottom').addEventListener('click', closePromo);
+    const promoStage = $('promoStage');
+    // Clicking anywhere on the video (above its control bar) starts playback when paused.
+    promoStage.addEventListener('click', e => {
+      const r = promoVideo.getBoundingClientRect();
+      if (e.clientY > r.bottom - 56) return; // leave the native control bar alone
+      if (promoVideo.paused) { e.preventDefault(); promoVideo.play().catch(() => {}); } // stop the built-in click toggle from pausing it again
+    });
+    promoVideo.addEventListener('play', () => promoStage.classList.add('is-playing'));
+    promoVideo.addEventListener('pause', () => promoStage.classList.remove('is-playing'));
+    promoVideo.addEventListener('ended', () => promoStage.classList.remove('is-playing'));
     promo.addEventListener('click', e => { if (e.target === promo) closePromo(); }); // click backdrop
     promo.addEventListener('close', () => promoVideo.pause());
 
