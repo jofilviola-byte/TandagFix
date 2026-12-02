@@ -142,6 +142,7 @@ ${b.promo ? `<tr><td>Promo (${esc(b.promo)})</td><td>-${peso(discount)}</td></tr
     if (!p) return 0;
     return p.pct ? Math.round(price * p.pct) / 100 : Math.min(p.flat, price);
   }
+  window.TFPromos = { PROMOS, promoDiscount };
 
   function buildPromo() {
     const form = $("bookingForm");
@@ -165,24 +166,7 @@ ${b.promo ? `<tr><td>Promo (${esc(b.promo)})</td><td>-${peso(discount)}</td></tr
         ? `${code} applied (${PROMOS[code].label}). Starting rate ${peso(price)} → ${peso(price - promoDiscount(code, price))}.`
         : `${code} applied (${PROMOS[code].label}). It will be used when you send your request.`;
     });
-    // Runs at target before the app's own submit handler; the discount is applied right after that handler creates the booking.
-    form.addEventListener("submit", () => {
-      const code = appliedPromo;
-      appliedPromo = null;
-      $("cfPromoMsg").textContent = "";
-      if (!code) return;
-      setTimeout(() => {
-        const b = bookings[0];
-        if (!b || b.promo) return;
-        const discount = promoDiscount(code, b.price || 0);
-        b.originalPrice = b.price;
-        b.promo = code;
-        b.price = Math.round(((b.price || 0) - discount) * 100) / 100;
-        persist();
-        renderBookings();
-        toast(`Promo ${code} applied to your booking.`);
-      }, 0);
-    }, true);
+    // Promo codes are applied by js/booking-flow.js when the request is confirmed.
   }
 
   /* ---------- Reminders and status alerts ---------- */

@@ -40,6 +40,7 @@ const bookingUuid = async id => { if (uuidCache[id]) return uuidCache[id]; const
 const form = $("bookingForm");
 $("jobDescription").closest(".field").insertAdjacentHTML("afterend", `<div class="field"><label style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="urgent" style="width:auto"> 🚨 Urgent — I need help as soon as possible</label></div><div class="field"><label for="jobPhotos">Photos of the problem (optional, up to 3)</label><input id="jobPhotos" type="file" accept="image/*" multiple><div id="photoPreview" class="muted"></div></div>`);
 function shrink(file, max = 640) { return new Promise(res => { const img = new Image(), u = URL.createObjectURL(file); img.onload = () => { const k = Math.min(1, max / Math.max(img.width, img.height)), c = document.createElement("canvas"); c.width = img.width * k; c.height = img.height * k; c.getContext("2d").drawImage(img, 0, 0, c.width, c.height); URL.revokeObjectURL(u); res(c.toDataURL("image/jpeg", .6)); }; img.onerror = () => res(null); img.src = u; }); }
+window.TFBookingPhotos = { get: () => pendingPhotos, clear: () => { pendingPhotos = []; $("photoPreview").textContent = ""; } };
 $("jobPhotos").onchange = async e => { pendingPhotos = (await Promise.all([...e.target.files].slice(0, 3).map(f => shrink(f)))).filter(Boolean); $("photoPreview").textContent = pendingPhotos.length ? `${pendingPhotos.length} photo(s) ready` : ""; };
 form.addEventListener("submit", () => { pendingUrgent = $("urgent").checked; }, true);
 form.addEventListener("submit", () => {
@@ -53,7 +54,7 @@ async function refreshSlots() {
   const pid = currentProvider.id; let off = (dayoff[pid] || []).includes(d);
   let taken = bookings.filter(b => b.providerId === pid && b.date === d && !["Cancelled", "Declined"].includes(b.status)).map(b => b.time);
   if (sb() && d) { try { const r = await sb().rpc("booked_slots", { p_provider: String(pid), p_day: d }); (r.data || []).forEach(t => taken.push(t)); const a = await sb().from("availability").select("day_off").eq("provider_sample_id", String(pid)).eq("day_off", d); if (a.data?.length) off = true; } catch (e) {} }
-  [...sel.options].forEach(o => { if (!o.value) return; o.dataset.l = o.dataset.l || o.textContent.trim(); const t = taken.includes(o.value); o.disabled = off || t; o.textContent = o.dataset.l + (off ? " — provider day off" : t ? " — already booked" : ""); });
+  [...sel.options].forEach(o => { if (!o.value) return; o.dataset.l = o.dataset.l || o.textContent.trim(); o.value = o.dataset.l; const t = taken.includes(o.value); o.disabled = off || t; o.textContent = o.dataset.l + (off ? " — provider day off" : t ? " — already booked" : ""); });
   if (sel.selectedOptions[0]?.disabled) sel.value = "";
 }
 $("bookingDate").addEventListener("change", refreshSlots);
