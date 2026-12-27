@@ -14,6 +14,21 @@
   <meta name="theme-color" content="#4f46e5"><meta name="color-scheme" content="light dark">
   <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <link rel="apple-touch-icon" href="assets/icons/favicon-180.png">
+ <style id="map-pins-v36">
+.map-canvas .tf-pin {
+  --pin-size: min(28px, var(--pin-limit, 28px));
+  position: absolute; top: 0; left: 0; margin: 0; box-sizing: border-box;
+  width: var(--pin-size); height: var(--pin-size); min-height: 0; min-width: 0;
+  font-size: min(15px, calc(var(--pin-size) * .56)); border-width: 2px;
+  transition: opacity .15s; box-shadow: 0 2px 5px #15255044;
+}
+.map-canvas .tf-pin.is-selected {
+  --pin-size: min(36px, var(--pin-limit, 36px));
+  z-index: 2; background: #eef2ff; border-color: #312e81;
+}
+.map-canvas .tf-pin.compact-pin { background: #4f46e5; border: 1px solid white; font-size: 0; box-shadow: none; }
+.map-canvas .tf-pin.tiny-pin { display: none; }
+  </style>
  </head>
  <body>
   <div class="aurora" aria-hidden="true"><i></i><i></i><i></i></div>
@@ -319,7 +334,7 @@
     </div>
     <p class="muted map-status" id="mapStatus" role="status">Starting the map…</p>
     <div class="map-canvas" id="mapCanvas" role="application" aria-label="3D map of Tandag City"></div>
-    <p class="muted">Pins show approximate service areas. Distances are straight-line estimates.</p>
+    <p class="muted">Approximate service areas · Straight-line distances · Map v36</p>
     <div class="panel hidden" id="mapSelected"></div>
     <h3 class="map-list-title">Providers near you</h3>
     <div class="ptab-list" id="mapNearby"></div>
@@ -488,8 +503,440 @@
   <script src="js/ui.js" defer></script>
   <script src="js/v25-features.js" defer></script>
   <script src="js/settings.js" defer></script>
-  <script src="js/tandag-geo.js?v=35" defer></script>
-  <script src="js/map-live.js?v=35" defer></script>
+  <script type="module" id="tandag-map-v36">
+/* Tandag City geography helpers for the live map and booking location.
+   TANDAG_CENTER is an approximate city centre. Check it against an official map before launch. */
+(() => {
+  const TANDAG_CENTER = { lat: 9.0785, lng: 126.1981 };
+  const EARTH_RADIUS_M = 6371000;
+  const toRad = d => d * Math.PI / 180;
+
+  // Great-circle distance in metres between two {lat, lng} points.
+  function distanceM(a, b) {
+    const dLat = toRad(b.lat - a.lat), dLng = toRad(b.lng - a.lng);
+    const x = Math.sin(dLat / 2) ** 2 + Math.cos(toRad(a.lat)) * Math.cos(toRad(b.lat)) * Math.sin(dLng / 2) ** 2;
+    return 2 * EARTH_RADIUS_M * Math.asin(Math.sqrt(x));
+  }
+
+  function formatDistance(m) {
+    return m < 1000 ? `${Math.round(m)} m` : `${(m / 1000).toFixed(1)} km`;
+  }
+
+  // Move a point by radiusM metres at angleRad (0 = north, clockwise).
+  function offsetPoint(origin, radiusM, angleRad) {
+    const dLat = (radiusM * Math.cos(angleRad)) / 111320;
+    const dLng = (radiusM * Math.sin(angleRad)) / (111320 * Math.cos(toRad(origin.lat)));
+    return { lat: origin.lat + dLat, lng: origin.lng + dLng };
+  }
+
+  // Fixed service areas for the bundled demo profiles only.
+  // Coordinates © OpenStreetMap contributors via OpenFreeMap. See MAP-NOTES.md.
+  const areas = new Map([
+    [1, { lat: 9.076096, lng: 126.199069, area: "Gaisano Capital" }],
+    [2, { lat: 9.072573, lng: 126.192178, area: "Telaje Barangay Council" }],
+    [3, { lat: 9.074443, lng: 126.198332, area: "Navales Extension" }],
+    [4, { lat: 9.06387, lng: 126.199149, area: "Land Transport Terminal" }],
+    [5, { lat: 9.068343, lng: 126.203414, area: "Peguit Pediatric Clinic" }],
+    [6, { lat: 9.070439, lng: 126.201646, area: "Surigao-Davao Coastal Road" }],
+    [7, { lat: 9.070266, lng: 126.203506, area: "Mabua Beach Road" }],
+    [8, { lat: 9.069186, lng: 126.191088, area: "Adela Serra Ty Memorial Medical Center" }],
+    [9, { lat: 9.070598, lng: 126.19345, area: "Capitol Road" }],
+    [10, { lat: 9.068717, lng: 126.196066, area: "Boniao Mabua Road" }],
+    [11, { lat: 9.067189, lng: 126.194886, area: "Capitol Road" }],
+    [12, { lat: 9.064439, lng: 126.203686, area: "Donells Haven" }],
+    [13, { lat: 9.067017, lng: 126.191242, area: "Capitol Road" }],
+    [14, { lat: 9.06654, lng: 126.203717, area: "Surigao-Davao Coastal Road" }],
+    [15, { lat: 9.065374, lng: 126.197833, area: "Land Transport Terminal" }],
+    [16, { lat: 9.064222, lng: 126.201775, area: "Cabugan-Balilahan Road" }],
+    [17, { lat: 9.062334, lng: 126.200262, area: "Cabugan-Balilahan Road" }],
+    [18, { lat: 9.078689, lng: 126.197735, area: "City Health Center" }],
+  ]);
+
+  function providerPosition(p) {
+    return areas.get(p.id) || null;
+  }
+
+  // A circle as a GeoJSON feature, used to draw GPS accuracy.
+  function circleFeature(center, radiusM, steps = 64) {
+    const coords = [];
+    for (let i = 0; i <= steps; i++) {
+      const pt = offsetPoint(center, radiusM, (i / steps) * 2 * Math.PI);
+      coords.push([pt.lng, pt.lat]);
+    }
+    return { type: "Feature", properties: {}, geometry: { type: "Polygon", coordinates: [coords] } };
+  }
+
+  window.TandagGeo = { TANDAG_CENTER, distanceM, formatDistance, providerPosition, circleFeature };
+})();
+
+/* TandagFix live map: 3D map of Tandag City, real-time device location,
+   nearby providers, and booking-location pinning. */
+(() => {
+  const $ = id => document.getElementById(id);
+  const G = window.TandagGeo;
+  const MAP_JS = "https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js";
+  const MAP_CSS = "https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css";
+  const STYLE_URL = "https://tiles.openfreemap.org/styles/liberty";
+  const EMPTY = { type: "FeatureCollection", features: [] };
+  const HIDE_ON_MAP = ["messagesView", "notificationsView", "adminView", "settingsView", "helpView"];
+
+  const S = {
+    map: null, ready: false, loading: null,
+    watchId: null, tick: null, me: null, lastFix: 0, follow: false, tilted: false,
+    pick: false, pinPos: null, pinMarker: null, meMarker: null, pins: []
+  };
+
+  const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  const setStatus = (msg, isErr) => { const el = $("mapStatus"); if (el) { el.textContent = msg; el.style.color = isErr ? "#b91c1c" : ""; } };
+
+  // ---- Load the map library only when the map is first opened ----
+  function loadLibrary() {
+    if (window.maplibregl) return Promise.resolve();
+    if (S.loading) return S.loading;
+    S.loading = new Promise((resolve, reject) => {
+      const css = document.createElement("link");
+      css.rel = "stylesheet"; css.href = MAP_CSS; document.head.appendChild(css);
+      const js = document.createElement("script");
+      js.src = MAP_JS; js.async = true;
+      js.onload = () => (window.maplibregl ? resolve() : reject(new Error("map library missing")));
+      js.onerror = () => reject(new Error("map library failed to load"));
+      document.head.appendChild(js);
+    }).catch(err => { S.loading = null; throw err; });
+    return S.loading;
+  }
+
+  async function ensureMap() {
+    if (S.map) return S.map;
+    await loadLibrary();
+    S.map = new maplibregl.Map({
+      container: "mapCanvas", style: STYLE_URL,
+      center: [G.TANDAG_CENTER.lng, G.TANDAG_CENTER.lat],
+      zoom: 14.8, pitch: 0, bearing: 0, antialias: true
+    });
+    S.map.addControl(new maplibregl.NavigationControl({ visualizePitch: true }), "top-right");
+    S.map.on("load", () => {
+      add3DBuildings();
+      S.map.addSource("tf-accuracy", { type: "geojson", data: EMPTY });
+      S.map.addLayer({ id: "tf-accuracy-fill", type: "fill", source: "tf-accuracy", paint: { "fill-color": "#2563eb", "fill-opacity": 0.15 } });
+      S.ready = true;
+      renderPins();
+      sizePins();
+      S.map.on("move", sizePins);
+      S.map.on("resize", sizePins);
+      if (!S.pick && !S.follow && !S.selectedId) showPros(0);
+      drawMe();
+    });
+    S.map.on("click", e => { if (S.pick) placePin(e.lngLat.lat, e.lngLat.lng); });
+    S.map.on("dragstart", () => { if (S.follow) { S.follow = false; syncButtons(); } });
+    return S.map;
+  }
+
+  // Extruded 3D buildings from the map's own vector tiles (height taken from the tile data).
+  function add3DBuildings() {
+    const style = S.map.getStyle();
+    const source = Object.keys(style.sources || {}).find(k => style.sources[k].type === "vector");
+    if (!source) return;
+    const firstSymbol = (style.layers || []).find(l => l.type === "symbol");
+    S.map.addLayer({
+      id: "tf-3d-buildings", type: "fill-extrusion", source, "source-layer": "building", minzoom: 13,
+      paint: {
+        "fill-extrusion-color": "#c9d3e0",
+        "fill-extrusion-height": ["coalesce", ["get", "render_height"], ["get", "height"], 8],
+        "fill-extrusion-base": ["coalesce", ["get", "render_min_height"], 0],
+        "fill-extrusion-opacity": 0.9
+      }
+    }, firstSymbol ? firstSymbol.id : undefined);
+  }
+
+  // ---- Providers on the map ----
+  function showPros(duration = 600) {
+    if (!S.ready || !S.pins.length) return;
+    S.map.resize();
+    S.follow = false;
+    S.tilted = false;
+    syncButtons();
+    clearSelection();
+    const bounds = new maplibregl.LngLatBounds();
+    S.pins.forEach(pin => bounds.extend(pin.getLngLat()));
+    S.map.fitBounds(bounds, { padding: 40, maxZoom: 15, pitch: 0, bearing: 0, duration });
+  }
+
+  // Limit each icon to a small patch of land even when perspective
+  // compresses the far end of the map. Keep MapLibre in charge of position.
+  function sizePins() {
+    for (const marker of S.pins) {
+      const el = marker.getElement();
+      const point = marker.getLngLat();
+      const centre = S.map.project(point);
+      const radius = Math.min(...el.landRing.map(ll => centre.dist(S.map.project(ll))));
+      const size = Math.max(0, Math.floor(Math.min(36, radius * 1.76)));
+      if (size === el.pinSize) continue;
+      el.pinSize = size;
+      el.style.setProperty("--pin-limit", size + "px");
+      el.classList.toggle("compact-pin", size < 20);
+      el.classList.toggle("tiny-pin", size < 5);
+    }
+  }
+
+  function renderPins() {
+    if (!S.map || !S.ready || typeof providers === "undefined") return;
+    S.pins.forEach(m => m.remove());
+    S.pins = providers.filter(p => G.providerPosition(p)).map(p => {
+      const pos = G.providerPosition(p);
+      const el = document.createElement("button");
+      el.type = "button"; el.className = "tf-pin";
+      el.dataset.id = p.id;
+      // 130 metres is inside the checked water clearance for all demo points.
+      el.landRing = G.circleFeature(pos, 130, 12).geometry.coordinates[0].slice(0, -1);
+      el.title = `${p.name} · ${p.category} · Near ${pos.area}`;
+      el.setAttribute("aria-label", el.title);
+      el.textContent = p.emoji || "🛠️";
+      el.onclick = e => { if (!S.pick) { e.stopPropagation(); selectProvider(p.id); } };
+      return new maplibregl.Marker({ element: el }).setLngLat([pos.lng, pos.lat]).addTo(S.map);
+    });
+  }
+
+  function originPoint() { return S.me || G.TANDAG_CENTER; }
+
+  function renderNearby() {
+    const list = $("mapNearby");
+    if (!list || typeof providers === "undefined") return;
+    const origin = originPoint();
+    const rows = providers
+      .filter(p => G.providerPosition(p))
+      .map(p => ({ p, d: G.distanceM(origin, G.providerPosition(p)) }))
+      .sort((a, b) => a.d - b.d);
+    list.innerHTML = rows.map(({ p, d }) => `
+      <article class="mprow" data-id="${p.id}">
+        <button type="button" class="prow-main" onclick="TFMap.select(${p.id})">
+          <span class="prow-av" aria-hidden="true">${esc(p.emoji || "🛠️")}</span>
+          <span class="prow-info"><strong>${esc(p.name)}</strong>
+            <span class="prow-meta">${esc(p.category)} · ⭐ ${esc(p.rating.toFixed(1))} · ${G.formatDistance(d)}${S.me ? "" : " from centre"}</span>
+            <span class="prow-meta">Near ${esc(G.providerPosition(p).area)}</span>
+          </span>
+        </button>
+        <button type="button" class="prow-book" onclick="startBooking(${p.id})">Book</button>
+      </article>`).join("");
+    if (S.selectedId) highlightSelected();
+  }
+
+  function selectProvider(id, fly = true) {
+    const p = providers.find(x => x.id === id);
+    if (!p || !G.providerPosition(p)) return;
+    S.selectedId = id;
+    const pos = G.providerPosition(p);
+    const d = G.distanceM(originPoint(), pos);
+    const card = $("mapSelected");
+    card.innerHTML = `
+      <div class="cmp-head"><h3>${esc(p.name)}</h3><button class="ghost" type="button" onclick="TFMap.clearSelection()">Close</button></div>
+      <p class="muted">${esc(p.category)} · ⭐ ${esc(p.rating.toFixed(1))} (${p.reviews}) · from ₱${p.price} · ${G.formatDistance(d)}${S.me ? " away" : " from city centre"}</p>
+      <p class="muted" style="font-size:12px">Service area near ${esc(pos.area)} · Approximate location</p>
+      <button type="button" onclick="startBooking(${p.id})">Book ${esc(p.name.split(" ")[0])}</button>`;
+    card.classList.remove("hidden");
+    if (fly && S.map && S.ready) {
+      S.follow = false;
+      syncButtons();
+      S.map.flyTo({ center: [pos.lng, pos.lat], zoom: 16, duration: 850 });
+      $("mapCanvas").scrollIntoView({ block: "nearest", behavior: "smooth" });
+    }
+    highlightSelected();
+  }
+
+  function clearSelection() {
+    S.selectedId = null;
+    $("mapSelected").classList.add("hidden");
+    highlightSelected();
+  }
+
+  function highlightSelected() {
+    S.pins.forEach(pin => {
+      const el = pin.getElement();
+      el.classList.toggle("is-selected", Number(el.dataset.id) === S.selectedId);
+    });
+    document.querySelectorAll("#mapNearby .mprow").forEach(r => r.classList.toggle("selected", Number(r.dataset.id) === S.selectedId));
+  }
+
+  // ---- Real-time device location ----
+  function startTracking() {
+    if (!window.isSecureContext) { setStatus("GPS needs a secure (https) connection. Open TandagFix through its secure web address.", true); return; }
+    if (!navigator.geolocation) { setStatus("This device does not support GPS location.", true); return; }
+    if (S.watchId !== null) return;
+    setStatus("Finding your location…");
+    S.watchId = navigator.geolocation.watchPosition(onFix, onGeoError, { enableHighAccuracy: true, maximumAge: 2000, timeout: 20000 });
+    S.tick = setInterval(updateStatus, 3000);
+  }
+
+  function stopTracking() {
+    if (S.watchId !== null) navigator.geolocation.clearWatch(S.watchId);
+    S.watchId = null;
+    clearInterval(S.tick); S.tick = null;
+  }
+
+  function onFix(pos) {
+    const c = pos.coords;
+    S.me = { lat: c.latitude, lng: c.longitude, acc: c.accuracy || 0 };
+    S.lastFix = Date.now();
+    drawMe();
+    renderNearby();
+    if (S.selectedId && !S.pick) selectProvider(S.selectedId, false);
+    updateStatus();
+    if (S.follow && S.map && S.ready) S.map.easeTo({ center: [S.me.lng, S.me.lat], duration: 700 });
+  }
+
+  function onGeoError(err) {
+    if (S.me) return; // keep showing the last known position while the signal recovers
+    const msg = err.code === 1
+      ? "Location permission was denied. Allow location for this site in your browser settings, or choose a spot on the map instead."
+      : err.code === 2
+        ? "Your location is unavailable right now. Check that GPS or location services are on."
+        : "Finding your location is taking too long. Move somewhere with a clear view of the sky and try again.";
+    setStatus(msg, true);
+  }
+
+  function updateStatus() {
+    if (!S.me) return;
+    const age = Math.round((Date.now() - S.lastFix) / 1000);
+    setStatus(age > 15
+      ? `Signal lost. Last update ${age} s ago.`
+      : `Live location · accuracy about ±${Math.round(S.me.acc)} m · ${age < 2 ? "updated just now" : `updated ${age} s ago`}`);
+  }
+
+  function drawMe() {
+    if (!S.me || !S.map || !S.ready) return;
+    S.map.getSource("tf-accuracy").setData({ type: "FeatureCollection", features: [G.circleFeature(S.me, Math.max(S.me.acc, 5))] });
+    if (!S.meMarker) {
+      const el = document.createElement("div");
+      el.className = "tf-me"; el.setAttribute("aria-label", "Your location");
+      S.meMarker = new maplibregl.Marker({ element: el }).setLngLat([S.me.lng, S.me.lat]).addTo(S.map);
+    } else {
+      S.meMarker.setLngLat([S.me.lng, S.me.lat]);
+    }
+  }
+
+  // ---- Choosing a job location on the map ----
+  function placePin(lat, lng) {
+    S.pinPos = { lat, lng };
+    if (!S.pinMarker) {
+      const el = document.createElement("div");
+      el.className = "tf-pin-job"; el.setAttribute("aria-label", "Job location");
+      S.pinMarker = new maplibregl.Marker({ element: el, draggable: true }).setLngLat([lng, lat]).addTo(S.map);
+      S.pinMarker.on("dragend", () => { const ll = S.pinMarker.getLngLat(); S.pinPos = { lat: ll.lat, lng: ll.lng }; updateConfirm(); });
+    } else {
+      S.pinMarker.setLngLat([lng, lat]);
+    }
+    updateConfirm();
+  }
+
+  function updateConfirm() {
+    const btn = $("mapPickConfirm");
+    if (btn) btn.disabled = !S.pinPos;
+    setStatus(S.pinPos
+      ? `Job location set at ${S.pinPos.lat.toFixed(5)}, ${S.pinPos.lng.toFixed(5)}. Drag the pin to adjust, then confirm.`
+      : "Tap the map where the job is.");
+  }
+
+  function showPickBanner(show) {
+    const banner = $("mapPickBanner");
+    if (banner) banner.classList.toggle("hidden", !show);
+    $("mapSelected").classList.add("hidden");
+    if (show) updateConfirm();
+  }
+
+  function openPick() {
+    S.follow = true; syncButtons();
+    S.pick = true; S.pinPos = null;
+    if (S.pinMarker) { S.pinMarker.remove(); S.pinMarker = null; }
+    if (typeof window.go === "function") window.go("map");
+    else enter();
+  }
+
+  function exitPick() {
+    S.pick = false; S.pinPos = null;
+    if (S.pinMarker) { S.pinMarker.remove(); S.pinMarker = null; }
+    showPickBanner(false);
+  }
+
+  function confirmPick() {
+    if (!S.pinPos) return;
+    const { lat, lng } = S.pinPos;
+    localStorage.setItem("tandagfixBookingGPS", JSON.stringify({ latitude: lat, longitude: lng, accuracy: null, source: "map-pin" }));
+    const addr = $("address");
+    if (addr) {
+      const base = addr.value.replace(/\s*[—-]?\s*GPS\s+-?\d+\.\d+,\s*-?\d+\.\d+.*$/i, "").trim();
+      addr.value = (base ? base + " — " : "") + `GPS ${lat.toFixed(6)}, ${lng.toFixed(6)} (pinned on map)`;
+    }
+    const label = $("gpsStatus");
+    if (label) label.textContent = `Job location pinned on the map: ${lat.toFixed(5)}, ${lng.toFixed(5)}.`;
+    exitPick();
+    if (typeof window.go === "function") window.go("bookingForm");
+  }
+
+  // ---- View lifecycle (wraps go() so the map starts and stops with its view) ----
+  async function enter() {
+    HIDE_ON_MAP.forEach(id => $(id)?.classList.add("hidden"));
+    renderNearby();
+    setStatus("Loading map…");
+    try {
+      await ensureMap();
+    } catch (err) {
+      setStatus("The map could not load. Check your internet connection. Nearby providers are still listed below.", true);
+      return;
+    }
+    S.map.resize();
+    showPickBanner(S.pick);
+    startTracking();
+    if (!S.pick && !S.me) setStatus("Waiting for your location. Allow location access when your browser asks.");
+  }
+
+  function leave() {
+    clearSelection();
+    stopTracking();
+    exitPick();
+  }
+
+  function syncButtons() {
+    const f = $("mapFollow");
+    if (f) { f.setAttribute("aria-pressed", String(S.follow)); f.textContent = S.follow ? "Following" : "Follow me"; }
+    const t = $("mapTilt");
+    if (t) t.textContent = S.tilted ? "Flat view" : "3D view";
+  }
+
+  function locate() {
+    if (S.me && S.map && S.ready) {
+      S.follow = true; syncButtons();
+      S.map.easeTo({ center: [S.me.lng, S.me.lat], zoom: 16, duration: 700 });
+    } else {
+      startTracking();
+    }
+  }
+
+  function bindControls() {
+    $("mapPros")?.addEventListener("click", () => showPros());
+    $("mapLocate")?.addEventListener("click", locate);
+    $("mapFollow")?.addEventListener("click", () => { S.follow = !S.follow; syncButtons(); if (S.follow) locate(); });
+    $("mapTilt")?.addEventListener("click", () => {
+      S.tilted = !S.tilted;
+      if (S.map && S.ready) S.map.easeTo({ pitch: S.tilted ? 60 : 0, duration: 500 });
+      syncButtons();
+    });
+    $("mapPickCancel")?.addEventListener("click", () => { exitPick(); if (typeof window.go === "function") window.go("bookingForm"); });
+    $("mapPickConfirm")?.addEventListener("click", confirmPick);
+    $("mapPickBtn")?.addEventListener("click", openPick);
+  }
+
+  window.TFMap = { select: selectProvider, clearSelection, openPick, enter, leave, locate };
+
+  const baseGo = window.go;
+  window.go = function (view) {
+    const result = baseGo.apply(this, arguments);
+    if (view === "map") enter(); else leave();
+    return result;
+  };
+
+  bindControls();
+  syncButtons();
+})();
+  </script>
   <script src="js/booking-flow.js" defer></script>
  <script>
   // Payment tiles update the existing select field used by the booking handler.
