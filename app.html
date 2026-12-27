@@ -312,12 +312,14 @@
      </div>
     </div>
     <div class="map-toolbar">
+     <button class="secondary" id="mapPros" type="button">All pros</button>
      <button class="secondary" id="mapLocate" type="button">Locate me</button>
-     <button class="secondary" id="mapFollow" type="button" aria-pressed="true">Following</button>
-     <button class="secondary" id="mapTilt" type="button">Flat view</button>
+     <button class="secondary" id="mapFollow" type="button" aria-pressed="false">Follow me</button>
+     <button class="secondary" id="mapTilt" type="button">3D view</button>
     </div>
     <p class="muted map-status" id="mapStatus" role="status">Starting the map…</p>
     <div class="map-canvas" id="mapCanvas" role="application" aria-label="3D map of Tandag City"></div>
+    <p class="muted">Pins show approximate service areas. Distances are straight-line estimates.</p>
     <div class="panel hidden" id="mapSelected"></div>
     <h3 class="map-list-title">Providers near you</h3>
     <div class="ptab-list" id="mapNearby"></div>
