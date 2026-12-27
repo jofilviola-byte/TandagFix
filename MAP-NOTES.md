@@ -7,25 +7,6 @@
 - **3D buildings** come from the map tiles' building data. Coverage depends on OpenStreetMap, so some areas may show few or no 3D buildings.
 - **Real-time customer tracking** (a provider watching the customer move during a booking) is not included. It needs a Supabase Realtime table and is a separate step.
 
-## Service area references by sample provider ID
+## Service areas
 
-Map data © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright) (ODbL), via Mapcarta. Landmarks indicate areas only. They have no affiliation with these fictional providers.
-
-1. [Gaisano Capital](https://mapcarta.com/W1027242486)
-2. [Telaje Barangay Council](https://mapcarta.com/N12272472418)
-3. [Tandag City Plaza](https://mapcarta.com/W400109909)
-4. [Land Transport Terminal](https://mapcarta.com/W400716084)
-5. [Peguit Pediatric Clinic](https://mapcarta.com/N4062977932)
-6. [Prince Town](https://mapcarta.com/W401140738)
-7. [Bag-ong Lungsod](https://mapcarta.com/N9470376428)
-8. [Adela Serra Ty Memorial Medical Center](https://mapcarta.com/W455050285)
-9. [Jeanneth Marketing](https://mapcarta.com/N4551570058)
-10. [San Nicolas Street](https://mapcarta.com/W453434543)
-11. [Novo Merchandise](https://mapcarta.com/W404186920)
-12. [Donells Haven](https://mapcarta.com/N3417199285)
-13. [GSIS](https://mapcarta.com/N6460970885)
-14. [First Consolidated Bank](https://mapcarta.com/W453682384)
-15. [Percy Gasul Center](https://mapcarta.com/N4464522617)
-16. [SLSC Hardware](https://mapcarta.com/N4542574938)
-17. [Tandag Diagnostic Center](https://mapcarta.com/N4464540502)
-18. [City Health Center](https://mapcarta.com/N4024970091)
+Demo points were checked against [OpenFreeMap](https://tiles.openfreemap.org/planet) vector data (20261220_080001_pt, tile 14/13935/7777). Each point is in a mapped building footprint near a road, over 200 m from mapped water polygons. These are sample coverage areas, with no implication that a provider lives or works at the indicated property. Map data © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), ODbL.
